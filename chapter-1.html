@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chapter I — Introduction</title>
+<meta name="description" content="Chapter 1 of the MSc thesis: motivation, problem statement, research objectives, and the Chevrolet Nexia 3 test platform." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="nav-wrap">
+    <a href="index.html" class="brand"><span class="mark"></span>OBD&nbsp;<em>/ A Master's Thesis</em></a>
+    <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">Menu</button>
+    <ul class="nav-links">
+      <li><a href="index.html">Overview</a></li>
+      <li><a href="thesis.html" class="active">Thesis</a></li>
+      <li><a href="hardware.html">Hardware</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="about.html">About</a></li>
+    </ul>
+  </div>
+</header>
+
+<div class="reading-shell">
+
+  <aside class="toc-sidebar">
+    <div class="toc-label">On this page</div>
+    <ul class="toc-list">
+      <li><a href="#motivation">1.1 Background &amp; motivation</a></li>
+      <li><a href="#problem">1.2 Problem statement</a></li>
+      <li><a href="#objectives">1.3 Research objectives</a></li>
+      <li><a href="#platform">1.4 Test platform</a></li>
+      <li><a href="#structure">1.5 Thesis structure</a></li>
+    </ul>
+
+    <div style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--border);">
+      <div class="toc-label">All chapters</div>
+      <ul class="toc-list">
+        <li><a href="chapter-1.html" class="active">I · Introduction</a></li>
+        <li><a href="chapter-2.html">II · Theoretical Background</a></li>
+        <li><a href="chapter-3.html">III · Implementation</a></li>
+        <li><a href="chapter-4.html">IV · Conclusion</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="reading-main">
+    <div class="chapter-marker">CHAPTER ONE</div>
+    <h1>Introduction</h1>
+
+    <p class="lead" style="font-size:1.2rem;font-style:italic;color:var(--text-muted);border-left:3px solid var(--gold);padding-left:1.2rem;margin-bottom:2.5rem;">
+      Every passenger vehicle manufactured and sold anywhere in the world after
+      January 1996 carries, by legal mandate, a standardized diagnostic window
+      into its own internals. This thesis is a careful engineering study of what
+      is on the other side of that window, and of what it takes to build a
+      phone-based instrument that reads from it reliably in real time.
+    </p>
+
+    <h2 id="motivation">1.1 Background and Motivation</h2>
+
+    <p>
+      The On-Board Diagnostics II (OBD-II) mandate, enacted by the United States
+      Environmental Protection Agency in 1996 and subsequently adopted across
+      the European Union, Japan, and most other major vehicle markets, requires
+      every light-duty passenger vehicle to expose a standardized diagnostic
+      connector — the SAE J1962 sixteen-pin port — and to respond to a minimum
+      set of diagnostic queries over it. The original legislative purpose was
+      emissions monitoring: regulators and technicians needed a uniform way to
+      read fault codes related to the powertrain emission controls. The engineers
+      who wrote the standard, however, also included a broader data-access
+      mechanism — the service mode set, and particularly Mode 01 with its
+      Parameter IDs (PIDs) — that exposes live sensor readings from the engine
+      control module. Engine RPM, vehicle speed, coolant temperature, throttle
+      position, fuel level: all of these are transmitted by the ECU in response
+      to a simple query.
+    </p>
+    <p>
+      The practical consequence is that every compliant vehicle is already a
+      data-acquisition system. The data is there. What varies is the quality of
+      the interface that retrieves it.
+    </p>
+    <p>
+      The dominant consumer tool for accessing this data is a device based on
+      the ELM327 microcontroller, a low-cost IC from ELM Electronics that
+      translates between the OBD-II protocol and a simple ASCII command
+      interface. ELM327-based adapters, often paired with a Bluetooth radio for
+      wireless connectivity, retail for under $5 USD and are widely used in
+      combination with generic Android diagnostic applications. These applications
+      typically treat the ELM327 as a black box, accepting its factory defaults
+      without question. The factory defaults, as this thesis demonstrates, were
+      designed for maximum compatibility — not for speed. The result is an
+      interface that technically works, but wastes a significant fraction of the
+      available bandwidth on unnecessary overhead.
+    </p>
+
+    <div class="pull-quote">
+      A $5 Bluetooth adapter already has access to the ECU. The question
+      this thesis asks is: how much of that access is actually being used?
+    </div>
+
+    <p>
+      The engineering opportunity motivating this research is that the gap between
+      "works" and "works well" is almost entirely a software and configuration
+      problem, not a hardware one. The ELM327 exposes a Programmable Parameter
+      (PP) table — a set of EEPROM-resident bytes that control UART speed, response
+      timeout, and CAN receive filtering. Configuring these four bytes correctly,
+      and pairing that hardware configuration with a well-designed Android
+      application, turns the same inexpensive adapter into a genuine real-time
+      telemetry instrument.
+    </p>
+
+    <h2 id="problem">1.2 Problem Statement</h2>
+
+    <p>
+      The central technical problem addressed by this thesis is the following:
+      <em>given the physical and protocol constraints of the ELM327 — in
+      particular its strictly sequential request model, its factory-default
+      UART speed, and its unfiltered CAN receive path — what is the maximum
+      practically achievable telemetry update rate for a set of OBD-II PIDs,
+      and what configuration and architectural choices are required to reach it?</em>
+    </p>
+    <p>
+      This decomposes into three sub-problems:
+    </p>
+    <ol style="margin:1rem 0 1.5rem 1.5rem;padding-left:0.5rem;">
+      <li style="margin-bottom:0.8rem;line-height:1.65;">
+        <strong>Hardware characterization.</strong> The ELM327 Programmable
+        Parameter table controls behavior that has a direct, measurable impact
+        on round-trip latency per PID. Which parameters matter, and by how much
+        does changing them help?
+      </li>
+      <li style="margin-bottom:0.8rem;line-height:1.65;">
+        <strong>Protocol optimization.</strong> The AT command initialization
+        sequence sent at every Bluetooth connection determines the chip's
+        runtime behavior. What is the minimal, correct sequence that maximizes
+        throughput on a known ISO 15765-4 CAN vehicle?
+      </li>
+      <li style="margin-bottom:0.8rem;line-height:1.65;">
+        <strong>Android architecture.</strong> The sequential nature of the
+        ELM327 means the application layer must manage a single shared resource
+        carefully. What software architecture best accommodates the constraint of
+        one-request-at-a-time communication while delivering a smooth,
+        responsive user interface?
+      </li>
+    </ol>
+
+    <h2 id="objectives">1.3 Research Objectives</h2>
+
+    <p>The thesis pursues four specific objectives:</p>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Objective</th><th>Description</th><th>Primary output</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>O1</strong></td>
+          <td>Document the ELM327 Programmable Parameter table entries that affect OBD-II polling performance, with before/after measurements on a real vehicle.</td>
+          <td>§3.2 · Table 3.2, 3.3</td>
+        </tr>
+        <tr>
+          <td><strong>O2</strong></td>
+          <td>Derive and validate the optimal AT command initialization sequence for an ISO 15765-4 CAN 500 kbps vehicle, minimizing connection time and maximizing subsequent throughput.</td>
+          <td>§3.2.2 · Table 3.1</td>
+        </tr>
+        <tr>
+          <td><strong>O3</strong></td>
+          <td>Design and implement a production-quality Android application using Kotlin, Jetpack Compose, and Coroutines that reads nine OBD-II PIDs at differentiated update rates matched to the physical rate of change of each parameter.</td>
+          <td>§3.3 · Dashboard mockup</td>
+        </tr>
+        <tr>
+          <td><strong>O4</strong></td>
+          <td>Evaluate the ceiling of the optimized ELM327 system and identify the most impactful next-step hardware and software improvements.</td>
+          <td>§3.4 · §4.4</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 1.1 · Research objectives and their primary outputs in the thesis.</div>
+
+    <h2 id="platform">1.4 Test Platform</h2>
+
+    <p>
+      All hardware measurements and software tests reported in this thesis were
+      performed on a <strong>Chevrolet Nexia 3</strong>, a sedan manufactured by
+      Uz Auto Motors at the Asaka plant in Uzbekistan. The Nexia 3 is one of the
+      most widely sold passenger vehicles in the country, which gives it a
+      practical significance beyond its role as a test vehicle.
+    </p>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Property</th><th>Value</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Manufacturer</td><td>Uz Auto Motors (General Motors licensed)</td></tr>
+        <tr><td>Engine Control Module</td><td>Delphi MT80</td></tr>
+        <tr><td>OBD-II protocol</td><td>ISO 15765-4 CAN at 500 kbps</td></tr>
+        <tr><td>OBD-II connector</td><td>SAE J1962 Type A, under instrument panel driver side</td></tr>
+        <tr><td>ECU response latency (measured)</td><td>80–120 ms per PID under normal load</td></tr>
+        <tr><td>CAN bus frame rate (measured, idle)</td><td>300–400 frames per second</td></tr>
+        <tr><td>Bus participants observed</td><td>ECM, ABS module, instrument cluster, BCM</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 1.2 · Chevrolet Nexia 3 test platform specification.</div>
+
+    <p>
+      The ISO 15765-4 CAN 500 kbps protocol is the most common OBD-II variant
+      in modern passenger vehicles worldwide. The PP configuration documented in
+      Chapter 3 and the AT initialization sequence apply without modification to
+      any vehicle using this protocol — the Nexia 3 is the specific instance on
+      which everything was measured and verified, but the findings are not
+      specific to it.
+    </p>
+
+    <h2 id="structure">1.5 Thesis Structure</h2>
+
+    <p>
+      The thesis is organized into four chapters, each addressing a distinct
+      part of the problem:
+    </p>
+    <ul>
+      <li>
+        <strong>Chapter 1 (this chapter)</strong> establishes the research
+        context, problem statement, objectives, and test platform.
+      </li>
+      <li>
+        <strong>Chapter 2</strong> provides the theoretical background: CAN bus
+        physics and ISO 15765-4, the OBD-II standard and its service modes, the
+        ELM327 architecture and Programmable Parameter table, Bluetooth Classic
+        SPP and the HC-05 module, and Android architectural patterns including
+        MVVM, Jetpack Compose, and Kotlin Coroutines.
+      </li>
+      <li>
+        <strong>Chapter 3</strong> is the implementation chapter. It covers the
+        physical hardware integration, the PP reconfiguration and its measured
+        effects, the Android application architecture, and a capability comparison
+        with the STN1110 replacement IC.
+      </li>
+      <li>
+        <strong>Chapter 4</strong> evaluates the results against the objectives,
+        documents the system's limitations, presents a structured roadmap of
+        future work, and draws the overall conclusion.
+      </li>
+    </ul>
+
+    <h2 id="ch1-summary">Chapter Summary</h2>
+    <p>
+      This chapter has established the engineering motivation for the thesis: the
+      OBD-II port is a broadly available, legally mandated data source that
+      consumer-grade ELM327 adapters access inefficiently by default. The four
+      research objectives — hardware characterization, protocol optimization,
+      Android application design, and ceiling analysis — provide the structure
+      that the remaining chapters address. The Chevrolet Nexia 3 is the
+      instrument on which all measurements were made; the results generalize to
+      any ISO 15765-4 CAN 500 kbps vehicle.
+    </p>
+
+    <nav class="chapter-nav">
+      <a href="thesis.html" class="prev">
+        <span class="nav-label">← Back</span>
+        <span class="nav-title">Chapter index</span>
+      </a>
+      <a href="chapter-2.html" class="next">
+        <span class="nav-label">Next chapter →</span>
+        <span class="nav-title">II · Theoretical Background</span>
+      </a>
+    </nav>
+  </main>
+
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <h5>The Thesis</h5>
+      <p>A real-time Android vehicle monitoring application built on the ELM327
+      and ISO 15765-4 CAN over OBD-II.</p>
+    </div>
+    <div>
+      <h5>Sections</h5>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="thesis.html">Thesis</a></li>
+        <li><a href="hardware.html">Hardware</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+    </div>
+    <div>
+      <h5>Resources</h5>
+      <ul>
+        <li><a href="assets/MSc_Thesis.docx" download>Download (.docx)</a></li>
+        <li><a href="chapter-4.html#references">References</a></li>
+        <li><a href="about.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 · MSc Thesis</span>
+    <span>Set in Cormorant Garamond &amp; Source Serif 4</span>
+  </div>
+</footer>
+
+<script src="js/script.js"></script>
+</body>
+</html>

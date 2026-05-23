@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chapter II — Theoretical Background</title>
+<meta name="description" content="Chapter 2: CAN bus, OBD-II standard, ELM327 architecture, Bluetooth SPP, and Android MVVM — the theoretical foundation of the MSc thesis." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="nav-wrap">
+    <a href="index.html" class="brand"><span class="mark"></span>OBD&nbsp;<em>/ A Master's Thesis</em></a>
+    <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">Menu</button>
+    <ul class="nav-links">
+      <li><a href="index.html">Overview</a></li>
+      <li><a href="thesis.html" class="active">Thesis</a></li>
+      <li><a href="hardware.html">Hardware</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="about.html">About</a></li>
+    </ul>
+  </div>
+</header>
+
+<div class="reading-shell">
+
+  <aside class="toc-sidebar">
+    <div class="toc-label">On this page</div>
+    <ul class="toc-list">
+      <li><a href="#can">2.1 CAN bus &amp; ISO 15765-4</a></li>
+      <li class="sub"><a href="#can-physical">2.1.1 Physical layer</a></li>
+      <li class="sub"><a href="#can-obd">2.1.2 ISO 15765-4</a></li>
+      <li><a href="#obd">2.2 OBD-II standard</a></li>
+      <li class="sub"><a href="#obd-history">2.2.1 Legislative history</a></li>
+      <li class="sub"><a href="#obd-modes">2.2.2 Service modes</a></li>
+      <li class="sub"><a href="#obd-pid">2.2.3 PID structure</a></li>
+      <li><a href="#elm">2.3 ELM327 microcontroller</a></li>
+      <li class="sub"><a href="#elm-arch">2.3.1 Architecture</a></li>
+      <li class="sub"><a href="#elm-at">2.3.2 AT command interface</a></li>
+      <li class="sub"><a href="#elm-pp">2.3.3 PP table</a></li>
+      <li><a href="#bt">2.4 Bluetooth Classic &amp; SPP</a></li>
+      <li class="sub"><a href="#bt-stack">2.4.1 Bluetooth stack</a></li>
+      <li class="sub"><a href="#bt-hc05">2.4.2 HC-05 module</a></li>
+      <li><a href="#android">2.5 Android architecture</a></li>
+      <li class="sub"><a href="#android-patterns">2.5.1 Architecture patterns</a></li>
+      <li class="sub"><a href="#kotlin">2.5.2 Kotlin &amp; coroutines</a></li>
+      <li class="sub"><a href="#compose">2.5.3 Jetpack Compose</a></li>
+    </ul>
+    <div style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--border);">
+      <div class="toc-label">All chapters</div>
+      <ul class="toc-list">
+        <li><a href="chapter-1.html">I · Introduction</a></li>
+        <li><a href="chapter-2.html" class="active">II · Theoretical Background</a></li>
+        <li><a href="chapter-3.html">III · Implementation</a></li>
+        <li><a href="chapter-4.html">IV · Conclusion</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="reading-main">
+    <div class="chapter-marker">CHAPTER TWO</div>
+    <h1>Theoretical Background</h1>
+
+    <p class="lead" style="font-size:1.2rem;font-style:italic;color:var(--text-muted);border-left:3px solid var(--gold);padding-left:1.2rem;margin-bottom:2.5rem;">
+      This chapter surveys the five technical domains that intersect in the
+      system: automotive network physics, the OBD-II diagnostic standard, the
+      ELM327 protocol translator, Bluetooth Classic wireless transport, and the
+      Android software architecture that ties them together.
+    </p>
+
+    <!-- ─── 2.1 CAN Bus ─────────────────────────────────── -->
+    <h2 id="can">2.1 CAN Bus and ISO 15765-4</h2>
+
+    <h3 id="can-physical">2.1.1 Physical layer</h3>
+    <p>
+      The Controller Area Network (CAN) bus, defined in ISO 11898, is the
+      dominant in-vehicle communication network for powertrain and chassis
+      systems. Developed by Robert Bosch GmbH and first deployed in the
+      Mercedes-Benz W140 S-Class in 1991, it has since become the standard
+      backbone for ECUs that require deterministic, fault-tolerant
+      communication.
+    </p>
+    <p>
+      The physical medium is a differential twisted pair: CAN_H (dominant high,
+      nominally 3.5 V) and CAN_L (dominant low, nominally 1.5 V). The
+      differential encoding provides inherent common-mode noise rejection —
+      electrical interference affects both wires equally and cancels in the
+      receiver. ISO 11898-2 specifies the high-speed variant with a maximum
+      nominal bit rate of 1 Mbps; the powertrain CAN bus on the Nexia 3 and
+      most modern passenger cars operates at 500 kbps. The bus topology is
+      multi-drop: up to 32 nodes (ECUs) share the same pair of conductors
+      without point-to-point wiring.
+    </p>
+    <p>
+      Arbitration is non-destructive: when two nodes transmit simultaneously,
+      the one with the lower identifier (dominant bits) wins automatically and
+      continues without retransmission. This is a consequence of the wired-AND
+      behavior of the bus — a dominant 0 always wins over a recessive 1. The
+      ECU with the highest-priority message always wins within the bit-time
+      resolution of the CAN controller hardware.
+    </p>
+
+    <h3 id="can-obd">2.1.2 ISO 15765-4 (CAN OBD)</h3>
+    <p>
+      ISO 15765-4 specifies how the ISO-TP transport protocol (ISO 15765-2) is
+      used over CAN for OBD-II diagnostics. It mandates specific arbitration IDs
+      and frame formats to ensure that a generic scan tool can communicate with
+      any compliant ECU without prior configuration. The functional broadcast
+      request address is <code>0x7DF</code>; individual ECUs respond on IDs in
+      the range <code>0x7E8</code>–<code>0x7EF</code>, with the primary ECM
+      responding on <code>0x7E8</code>.
+    </p>
+    <p>
+      ISO-TP (ISO 15765-2) adds segmentation and reassembly on top of raw CAN
+      frames. A single CAN frame carries up to 8 bytes; ISO-TP allows messages
+      up to 4,095 bytes by splitting them across multiple consecutive frames with
+      flow control. For the OBD-II PID queries used in this project, all requests
+      and responses fit within a single CAN frame (single-frame ISO-TP), which
+      simplifies the protocol stack significantly.
+    </p>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>ISO 15765-4 parameter</th><th>Value</th><th>Significance</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Request CAN ID (functional)</td><td>0x7DF</td><td>Broadcast — any compliant ECU will respond</td></tr>
+        <tr><td>Response CAN ID (primary ECM)</td><td>0x7E8</td><td>Fixed by standard; target for hardware filter</td></tr>
+        <tr><td>Response CAN ID range</td><td>0x7E8 – 0x7EF</td><td>Up to 8 ECUs on one bus</td></tr>
+        <tr><td>Maximum data payload</td><td>7 bytes (single-frame)</td><td>All Mode 01 PIDs fit in a single frame</td></tr>
+        <tr><td>Nominal bit rate (CAN HS)</td><td>500 kbps</td><td>Nexia 3 / most modern passenger cars</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 2.1 · Key ISO 15765-4 parameters used in this project.</div>
+
+    <!-- ─── 2.2 OBD-II ────────────────────────────────── -->
+    <h2 id="obd">2.2 The OBD-II Standard</h2>
+
+    <h3 id="obd-history">2.2.1 Legislative history</h3>
+    <p>
+      California mandated OBD-I on new passenger vehicles from model year 1988,
+      but OBD-I was manufacturer-specific, requiring proprietary connectors and
+      tools. The California Air Resources Board (CARB) mandated the standardized
+      OBD-II on new gasoline passenger cars from model year 1996. The EPA adopted
+      the requirement for all 50 US states; the European Union followed with EOBD
+      from model year 2001 (gasoline) and 2004 (diesel). ISO 15031 is the
+      international harmonization of these overlapping mandates.
+    </p>
+    <p>
+      The connector defined by SAE J1962 is a 16-pin trapezoidal plug. Five of
+      its pins are mandated by the OBD-II standard itself (pins 4, 5, 6, 14, 16);
+      the remainder are available for manufacturer-specific extensions. Pin 16 is
+      unswitched battery power — the OBD-II port is live even when the ignition
+      is off.
+    </p>
+
+    <h3 id="obd-modes">2.2.2 Service modes</h3>
+    <p>
+      The OBD-II specification defines ten service modes (diagnostic services):
+    </p>
+    <table class="data-table">
+      <thead>
+        <tr><th>Mode</th><th>ISO 15031 name</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>01</td><td>Show current data</td><td>Live sensor readings (PIDs). Used by this project.</td></tr>
+        <tr><td>02</td><td>Show freeze frame data</td><td>Sensor snapshot at time of last DTC</td></tr>
+        <tr><td>03</td><td>Show stored DTCs</td><td>Emission-related fault codes</td></tr>
+        <tr><td>04</td><td>Clear DTCs</td><td>Erases stored faults and resets readiness monitors</td></tr>
+        <tr><td>05</td><td>O2 sensor monitoring test results</td><td>Oxygen sensor data (ISO 9141/KWP only)</td></tr>
+        <tr><td>06</td><td>On-board monitoring test results</td><td>Non-continuous monitor data</td></tr>
+        <tr><td>07</td><td>Show pending DTCs</td><td>Fault codes detected but not yet confirmed</td></tr>
+        <tr><td>08</td><td>Control operation of on-board systems</td><td>Bi-directional control (rarely supported)</td></tr>
+        <tr><td>09</td><td>Request vehicle information</td><td>VIN, calibration IDs, CVN</td></tr>
+        <tr><td>0A</td><td>Permanent DTCs</td><td>Codes that survive a clear-DTC command</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 2.2 · OBD-II service modes. Mode 03 and Mode 04 are implemented in the DTC screen of the Android application.</div>
+
+    <h3 id="obd-pid">2.2.3 PID structure</h3>
+    <p>
+      A Mode 01 request is a two-byte message: the mode byte
+      (<code>0x01</code>) followed by the PID byte. The ELM327 accepts these as
+      ASCII text — <code>010C\r</code> to read RPM. The ECU's response is a
+      positive reply byte (<code>0x41</code>), the echoed PID, and one to four
+      data bytes. The OBD-II standard defines the formula to convert raw bytes
+      into physical units for each PID; these formulas are fixed across all
+      manufacturers.
+    </p>
+    <p>
+      For example: PID <code>0x0C</code> (Engine RPM) returns two bytes, A and
+      B, encoding the RPM as <code>(256A + B) / 4</code>. PID <code>0x0D</code>
+      (Vehicle Speed) returns a single byte A directly in km/h. The simplicity
+      of these formulas is deliberate — they are designed to be decoded on
+      resource-constrained hardware with integer arithmetic only.
+    </p>
+
+    <!-- ─── 2.3 ELM327 ────────────────────────────────── -->
+    <h2 id="elm">2.3 The ELM327 Microcontroller</h2>
+
+    <h3 id="elm-arch">2.3.1 Architecture</h3>
+    <p>
+      The ELM327 is a masked-ROM microcontroller from ELM Electronics, based
+      on the Microchip PIC18F2480, an 8-bit RISC core in a 28-pin DIP package.
+      The firmware is factory-programmed at the mask level and cannot be
+      field-updated. The chip runs at 4 MHz and contains roughly 14 KB of
+      program memory, 768 bytes of RAM, and 256 bytes of EEPROM used for the
+      Programmable Parameter table.
+    </p>
+    <p>
+      Internally, the chip has three functional blocks: a UART controller that
+      interfaces with the host (the Android application, via the HC-05 module),
+      a Command Interpreter that parses AT commands and OBD-II request strings,
+      and a Protocol Engine that manages the actual CAN communication through an
+      external MCP2551 transceiver. These blocks operate sequentially: the
+      command interpreter accepts a new request only after the protocol engine
+      has returned a complete response for the previous one.
+    </p>
+
+    <h3 id="elm-at">2.3.2 AT command interface</h3>
+    <p>
+      The AT command set used by the ELM327 borrows its naming convention from
+      the Hayes modem command set but has no other relationship to it. Commands
+      begin with the prefix <code>AT</code> followed by a command token and
+      optional parameters. Non-AT strings (hex digits only) are interpreted as
+      OBD-II PID requests. The interface is line-oriented: each command is
+      terminated with a carriage return; each response is terminated with the
+      prompt character <code>&gt;</code>.
+    </p>
+    <p>
+      By default, the chip echoes each command back before the response (echo
+      on), appends both carriage-return and line-feed to each response line
+      (line feeds on), and includes CAN header bytes and inter-byte spaces in
+      hex responses. Each of these behaviors adds bytes to the stream at no
+      information benefit. The initialization sequence in §3.2.2 disables all
+      three.
+    </p>
+
+    <h3 id="elm-pp">2.3.3 The Programmable Parameter table</h3>
+    <p>
+      The PP table is a 32-entry array of one-byte values stored in EEPROM.
+      Each entry has a one-bit enable flag. When a PP is enabled, its value
+      overrides the compiled-in default. When it is disabled, the chip behaves
+      as if the PP table does not exist for that parameter. Changes to the PP
+      table are written by sending <code>AT PP xx SV yy</code> (set value) and
+      <code>AT PP xx ON</code> (enable), followed by <code>ATZ</code> to restart
+      and apply the new setting. Because the values live in EEPROM, they survive
+      power cycles indefinitely.
+    </p>
+    <p>
+      Four PP entries are material to this project's performance results:
+      <strong>PP 0C</strong> (UART baud rate divisor), <strong>PP 0E</strong>
+      (response timeout), <strong>PP 22</strong> (CAN receive mask), and
+      <strong>PP 23</strong> (CAN receive filter). Their factory defaults and
+      the values applied in Chapter 3 are discussed in detail in §3.2.4 and
+      §3.2.5.
+    </p>
+
+    <!-- ─── 2.4 Bluetooth ─────────────────────────────── -->
+    <h2 id="bt">2.4 Bluetooth Classic and SPP</h2>
+
+    <h3 id="bt-stack">2.4.1 Bluetooth stack and RFCOMM</h3>
+    <p>
+      Bluetooth Classic (BR/EDR — Basic Rate / Enhanced Data Rate) operates in
+      the 2.4 GHz ISM band using frequency-hopping spread spectrum (FHSS) across
+      79 one-MHz channels, hopping 1,600 times per second. A piconet consists of
+      one master and up to seven active slaves; in this project the HC-05 module
+      is always the slave, the Android device is the master.
+    </p>
+    <p>
+      The protocol stack relevant to this project is: HCI (Host Controller
+      Interface) at the base, L2CAP (Logical Link Control and Adaptation
+      Protocol) for framing, and RFCOMM (Radio Frequency COMMunication) at the
+      application interface level. RFCOMM emulates RS-232 serial port behavior
+      over Bluetooth, which is exactly the interface the ELM327's host-side UART
+      expects. The Serial Port Profile (SPP) defines how RFCOMM is used for this
+      serial emulation.
+    </p>
+    <p>
+      The Android application opens an RFCOMM channel using the well-known SPP
+      UUID: <code>00001101-0000-1000-8000-00805F9B34FB</code>. The resulting
+      <code>BluetoothSocket</code> exposes standard <code>InputStream</code> and
+      <code>OutputStream</code> objects — the same interface as any Java serial
+      port. From the ELM327's perspective, the byte stream is identical to a
+      wired RS-232 connection.
+    </p>
+
+    <h3 id="bt-hc05">2.4.2 The HC-05 module</h3>
+    <p>
+      The HC-05 is a ubiquitous Bluetooth Classic module based on the Cambridge
+      Silicon Radio (CSR) BC417 chipset, supporting Bluetooth 2.0+EDR. It
+      operates in the 2.4 GHz band, draws approximately 30–40 mA in active
+      communication and under 1 mA in sleep, and is configured via an AT command
+      mode (accessible by holding the module's key pin high during power-up).
+    </p>
+    <p>
+      The HC-05's UART baud rate must match the ELM327's configured UART baud
+      rate — the two are connected by a direct electrical link. The HC-05 is
+      configured to 38,400 bps to match the PP 0C setting applied to the ELM327.
+      The module is configured in slave mode with automatic pairing, meaning it
+      accepts the first Bluetooth master that provides the correct PIN (factory
+      default: 1234).
+    </p>
+
+    <!-- ─── 2.5 Android ───────────────────────────────── -->
+    <h2 id="android">2.5 Android Development Framework</h2>
+
+    <h3 id="android-patterns">2.5.1 Architecture patterns</h3>
+    <p>
+      The Android platform supports several well-established architectural
+      patterns for separating concerns between the user interface and the business
+      logic. The choice of pattern has direct consequences for testability,
+      stability during configuration changes (screen rotations, locale switches),
+      and responsiveness under continuous data updates.
+    </p>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Pattern</th><th>Coupling</th><th>State management</th><th>Testability</th><th>Configuration survival</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>MVC</td><td>High</td><td>Fragmented across controller</td><td>Hard</td><td>Poor (Activity restart)</td></tr>
+        <tr><td>MVP</td><td>Medium</td><td>Managed by Presenter</td><td>Good</td><td>Needs extra work</td></tr>
+        <tr><td><strong>MVVM ✓</strong></td><td><strong>Low</strong></td><td><strong>Observable ViewModel</strong></td><td><strong>Excellent</strong></td><td><strong>Native (ViewModel API)</strong></td></tr>
+        <tr><td>MVI</td><td>Very low</td><td>Single immutable state</td><td>Superior</td><td>Native (with ViewModel)</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 2.3 · Android architectural patterns compared. MVVM is used as the primary pattern; MVI-inspired unidirectional state management is applied to the telemetry dashboard.</div>
+
+    <p>
+      <strong>Model-View-ViewModel (MVVM)</strong>, endorsed by Google and
+      supported natively through the Jetpack ViewModel and LiveData/StateFlow
+      APIs, separates three concerns: the Model (business logic and data layer),
+      the ViewModel (state holder and mediator), and the View (UI layer). The
+      ViewModel survives configuration changes because it is scoped to the
+      Activity lifecycle but not destroyed on rotation. Observable streams
+      (StateFlow, in the Kotlin Coroutines ecosystem) allow the View to react
+      to state changes without holding a reference to the ViewModel.
+    </p>
+
+    <div class="pull-quote">
+      The ViewModel's StateFlow is the single source of truth for the
+      dashboard. Every UI element that reads from it is guaranteed to
+      see the same, consistent state at every recomposition.
+    </div>
+
+    <h3 id="kotlin">2.5.2 Kotlin and Coroutines</h3>
+    <p>
+      Kotlin, developed by JetBrains and open-sourced in 2011, became the
+      officially preferred language for Android development at Google I/O 2017.
+      Two language features are particularly consequential for this project.
+    </p>
+    <p>
+      <strong>Null safety.</strong> Kotlin's type system distinguishes between
+      nullable (<code>T?</code>) and non-nullable (<code>T</code>) types at
+      compile time. In a system where Bluetooth connections can drop silently
+      and OBD-II parsers must return "no data" responses, null safety
+      eliminates an entire class of NullPointerException crashes that plague
+      equivalent Java code.
+    </p>
+    <p>
+      <strong>Coroutines.</strong> Kotlin coroutines provide structured
+      concurrency without the callback nesting (callback hell) of traditional
+      async Java. A coroutine is a suspendable computation: it can pause at a
+      <code>suspend</code> function call and resume later without blocking its
+      thread. The continuous Bluetooth polling loop, the OBD-II request/response
+      cycle, and the UI state update all live in separate coroutine scopes with
+      well-defined lifetimes tied to the ViewModel.
+    </p>
+
+    <h3 id="compose">2.5.3 Jetpack Compose</h3>
+    <p>
+      Jetpack Compose, declared stable in 2021, replaces the XML-based Android
+      View system with a declarative Kotlin UI framework. A composable function
+      describes what the UI should look like for a given state — it is
+      re-executed (recomposed) only when the state it reads changes. This is
+      architecturally significant for a telemetry dashboard: when the RPM value
+      in the ViewModel's StateFlow changes, only the composable functions that
+      <em>read</em> the RPM value are recomposed. The rest of the screen
+      — the status bar, the other parameter cards — is not redrawn. This delivers
+      smooth animation at the high update rates required by a real-time
+      instrument without the full-screen invalidation overhead of the
+      traditional View hierarchy.
+    </p>
+    <p>
+      Compose's <code>collectAsState()</code> extension function makes this
+      binding between a StateFlow and the UI transparent: the composable
+      function reads the current state value, and Compose's runtime automatically
+      tracks which composables depend on which parts of the state tree.
+    </p>
+
+    <h2 id="ch2-summary">Chapter Summary</h2>
+    <p>
+      This chapter has surveyed the five technical domains that the
+      implementation chapter draws upon. CAN bus physics establish the speed and
+      reliability properties of the underlying network; ISO 15765-4 defines how
+      OBD-II messages are framed over CAN; the OBD-II service mode set and PID
+      structure define what data is available; the ELM327 architecture and its
+      PP table explain both the chip's capabilities and its default inefficiencies;
+      Bluetooth Classic SPP explains why the UART baud rate between ELM327 and
+      HC-05 is the binding constraint on throughput; and Android MVVM, Kotlin
+      Coroutines, and Jetpack Compose establish the software architecture that
+      the application chapter describes and justifies.
+    </p>
+
+    <nav class="chapter-nav">
+      <a href="chapter-1.html" class="prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">I · Introduction</span>
+      </a>
+      <a href="chapter-3.html" class="next">
+        <span class="nav-label">Next chapter →</span>
+        <span class="nav-title">III · Implementation</span>
+      </a>
+    </nav>
+  </main>
+
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <h5>The Thesis</h5>
+      <p>A real-time Android vehicle monitoring application built on the ELM327
+      and ISO 15765-4 CAN over OBD-II.</p>
+    </div>
+    <div>
+      <h5>Sections</h5>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="thesis.html">Thesis</a></li>
+        <li><a href="hardware.html">Hardware</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+    </div>
+    <div>
+      <h5>Resources</h5>
+      <ul>
+        <li><a href="assets/MSc_Thesis.docx" download>Download (.docx)</a></li>
+        <li><a href="chapter-4.html#references">References</a></li>
+        <li><a href="about.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 · MSc Thesis</span>
+    <span>Set in Cormorant Garamond &amp; Source Serif 4</span>
+  </div>
+</footer>
+
+<script src="js/script.js"></script>
+</body>
+</html>

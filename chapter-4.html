@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chapter IV — Conclusion &amp; Future Work</title>
+<meta name="description" content="Chapter 4: results evaluation, system limitations, future work roadmap (STN1110, cloud telemetry, AI diagnostics, predictive maintenance), and references." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.fw-item {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 1.5rem;
+  padding: 2rem 0;
+  border-top: 1px solid var(--border);
+  align-items: start;
+}
+.fw-item:last-child { border-bottom: 1px solid var(--border); }
+.fw-num {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--gold);
+  line-height: 1;
+  padding-top: 0.15rem;
+}
+.fw-content h4 {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  color: var(--ink);
+  margin-bottom: 0.5rem;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.fw-content p {
+  color: var(--text-muted);
+  font-size: 0.97rem;
+  line-height: 1.65;
+  margin-bottom: 0;
+}
+.fw-content .tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border);
+  color: var(--text-subtle);
+  margin-bottom: 0.6rem;
+}
+
+.ref-list {
+  list-style: none;
+  counter-reset: refs;
+  margin: 1rem 0;
+}
+.ref-list li {
+  counter-increment: refs;
+  padding: 0.8rem 0 0.8rem 3rem;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  position: relative;
+}
+.ref-list li::before {
+  content: "[" counter(refs) "]";
+  position: absolute;
+  left: 0;
+  top: 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--oxblood);
+  min-width: 2.5rem;
+}
+.ref-list em { font-style: italic; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="nav-wrap">
+    <a href="index.html" class="brand"><span class="mark"></span>OBD&nbsp;<em>/ A Master's Thesis</em></a>
+    <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">Menu</button>
+    <ul class="nav-links">
+      <li><a href="index.html">Overview</a></li>
+      <li><a href="thesis.html" class="active">Thesis</a></li>
+      <li><a href="hardware.html">Hardware</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="about.html">About</a></li>
+    </ul>
+  </div>
+</header>
+
+<div class="reading-shell">
+
+  <aside class="toc-sidebar">
+    <div class="toc-label">On this page</div>
+    <ul class="toc-list">
+      <li><a href="#contributions">4.1 Summary of contributions</a></li>
+      <li><a href="#evaluation">4.2 Performance evaluation</a></li>
+      <li><a href="#limitations">4.3 Limitations</a></li>
+      <li><a href="#future">4.4 Future work</a></li>
+      <li class="sub"><a href="#stn1110">4.4.1 STN1110 upgrade</a></li>
+      <li class="sub"><a href="#cloud">4.4.2 Cloud telemetry</a></li>
+      <li class="sub"><a href="#ai">4.4.3 AI diagnostic assistant</a></li>
+      <li class="sub"><a href="#predictive">4.4.4 Predictive maintenance</a></li>
+      <li class="sub"><a href="#fleet">4.4.5 Fleet management</a></li>
+      <li><a href="#conclusion">4.5 Conclusion</a></li>
+      <li><a href="#references">4.6 References</a></li>
+    </ul>
+
+    <div style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--border);">
+      <div class="toc-label">All chapters</div>
+      <ul class="toc-list">
+        <li><a href="chapter-1.html">I · Introduction</a></li>
+        <li><a href="chapter-2.html">II · Theoretical Background</a></li>
+        <li><a href="chapter-3.html">III · Implementation</a></li>
+        <li><a href="chapter-4.html" class="active">IV · Conclusion</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="reading-main">
+    <div class="chapter-marker">CHAPTER FOUR</div>
+    <h1>Conclusion &amp; Future Work</h1>
+
+    <p class="lead" style="font-size:1.2rem;font-style:italic;color:var(--text-muted);border-left:3px solid var(--gold);padding-left:1.2rem;margin-bottom:2.5rem;">
+      This chapter evaluates the system against the four research objectives,
+      documents where it falls short, and lays out a structured technical
+      roadmap for the highest-value next steps. It closes with the overall
+      conclusion of the thesis.
+    </p>
+
+    <h2 id="contributions">4.1 Summary of Contributions</h2>
+
+    <p>
+      The thesis set out to demonstrate that the performance gap between a
+      factory-default ELM327 setup and a properly configured one is both
+      significant and practically addressable. The four objectives stated in
+      Chapter 1 have been addressed as follows:
+    </p>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Objective</th><th>Status</th><th>Key result</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>O1</strong> — Hardware characterization</td>
+          <td>Achieved</td>
+          <td>Four PP entries documented with measured before/after latency. UART overhead reduced 75%; NO DATA latency reduced 75%.</td>
+        </tr>
+        <tr>
+          <td><strong>O2</strong> — Protocol optimization</td>
+          <td>Achieved</td>
+          <td>Nine-step AT initialization sequence derived and validated. ATSP6 reduces connection setup from 2–4 s to under 1 s.</td>
+        </tr>
+        <tr>
+          <td><strong>O3</strong> — Android application</td>
+          <td>Achieved</td>
+          <td>Production-quality Kotlin application: MVVM + MVI-inspired state, three-tier polling, sealed-class error model, Jetpack Compose UI.</td>
+        </tr>
+        <tr>
+          <td><strong>O4</strong> — Ceiling analysis</td>
+          <td>Achieved</td>
+          <td>Sequential request model identified as the binding constraint. STN1110 upgrade path documented. Five future-work directions with concrete technical paths.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 4.1 · Research objectives versus outcomes.</div>
+
+    <h2 id="evaluation">4.2 Performance Evaluation</h2>
+
+    <p>
+      The central performance claim of this thesis is the 75% reduction in UART
+      overhead per PID exchange, from 14.6 ms (9,600 bps factory default) to
+      3.7 ms (38,400 bps configured). This figure follows directly from the baud
+      rate ratio: 38,400 / 9,600 = 4, and 14.6 / 4 ≈ 3.65. It is a deterministic
+      consequence of the baud rate change, not a measurement subject to variance.
+    </p>
+    <p>
+      The 75% reduction in NO DATA latency — from 800 ms to 200 ms — similarly
+      follows from the PP 0E change. The ceiling value of 200 ms (= 0x32 × 4 ms)
+      was chosen to be approximately 60–70% above the Delphi MT80's worst-case
+      measured response time of 120 ms, providing margin while aggressively
+      cutting idle wait time.
+    </p>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Metric</th><th>Factory defaults</th><th>Optimized</th><th>Improvement</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>UART overhead per PID (9 chars)</td><td>~14.6 ms</td><td>~3.7 ms</td><td>−75%</td></tr>
+        <tr><td>UART overhead for 9-PID cycle</td><td>~131 ms</td><td>~33 ms</td><td>−75%</td></tr>
+        <tr><td>NO DATA ceiling latency</td><td>800 ms</td><td>200 ms</td><td>−75%</td></tr>
+        <tr><td>Connection setup time (protocol detect)</td><td>2,000–4,000 ms</td><td>&lt;1,000 ms</td><td>&gt;50%</td></tr>
+        <tr><td>CAN frame evaluation (software)</td><td>300–400/s</td><td>~0 (hardware filtered)</td><td>~100%</td></tr>
+        <tr><td>RPM polling rate (practical)</td><td>~1 Hz</td><td>~3 Hz</td><td>3×</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 4.2 · Before/after performance comparison across the measured system metrics.</div>
+
+    <p>
+      The practical RPM polling rate of approximately 3 Hz is a compound result.
+      With ECU latency of 80–120 ms per request, UART overhead of ~3.7 ms, and
+      a three-tier polling scheme where RPM is queried in the high-priority slot
+      of a cycle that also services eight other PIDs at lower rates, the effective
+      high-tier update interval is approximately 330 ms, corresponding to just
+      over 3 Hz. Under the factory defaults this collapses to roughly 1 Hz due
+      to the combined overhead.
+    </p>
+
+    <h2 id="limitations">4.3 Limitations of the Current System</h2>
+
+    <p>
+      The system as built has three structural limitations that are not addressed
+      by PP configuration alone.
+    </p>
+    <p>
+      <strong>Sequential request model.</strong> The most fundamental limitation
+      is the one the PP table cannot change: the ELM327 processes one OBD-II
+      request at a time. No pipeline, no subscription push, no concurrent
+      queries. All nine PIDs share one serialized round-trip budget. This imposes
+      a ceiling on the simultaneous update rates of a large PID set.
+    </p>
+    <p>
+      <strong>UART speed ceiling at 38,400 bps.</strong> The resistive voltage
+      divider on the ELM327 Tx → HC-05 Rx path limits clean UART operation to
+      38,400 bps. The ELM327 can in principle operate at 115,200 bps (PP 0C =
+      0x08), but the RC time constant of the 1 kΩ / 2 kΩ divider degrades the
+      eye diagram at that bit rate. A TXB0101 bidirectional logic-level converter
+      would eliminate this constraint and enable 115,200 bps — a further ≈3×
+      UART overhead reduction.
+    </p>
+    <p>
+      <strong>Bluetooth Classic throughput and latency.</strong> Bluetooth Classic
+      SPP adds approximately 5–15 ms of per-message latency from the RFCOMM
+      framing layer. Bluetooth Low Energy (BLE) with a custom GATT characteristic
+      could reduce this, but the ELM327's built-in UART does not inherently
+      distinguish the transport — the change would be in the wireless module, not
+      the chip.
+    </p>
+
+    <h2 id="future">4.4 Future Work</h2>
+
+    <p>
+      Five directions are identified as the highest-value extensions to this
+      work, ordered by practical dependency and impact:
+    </p>
+
+    <div>
+      <div class="fw-item" id="stn1110">
+        <div class="fw-num">1</div>
+        <div class="fw-content">
+          <div class="tag">HARDWARE · §3.4</div>
+          <h4>STN1110 hardware upgrade</h4>
+          <p>
+            The OBD Solutions STN1110 is a drop-in DIP-28 replacement for the
+            ELM327 v2.2. It is fully AT-command-compatible, requiring no changes
+            to the PCB or the Android application. Its 16-bit core handles CAN
+            frame evaluation faster, its receive buffer is 4 KB (eliminating BUFFER
+            FULL in practice), and its UART supports up to 10 Mbps — which with a
+            proper logic-level converter would eliminate the 38,400 bps ceiling
+            entirely. Field-updatable firmware is an additional operational benefit.
+            This is the single hardware change with the largest throughput impact
+            for the smallest implementation cost.
+          </p>
+        </div>
+      </div>
+
+      <div class="fw-item" id="cloud">
+        <div class="fw-num">2</div>
+        <div class="fw-content">
+          <div class="tag">BACKEND · ARCHITECTURE</div>
+          <h4>Cloud telemetry and trip history</h4>
+          <p>
+            The current application is entirely on-device. Adding a cloud backend
+            would enable trip logging and historical analysis — fuel efficiency
+            trends, driving pattern data, maintenance interval tracking. The
+            natural architecture is an MQTT broker (Mosquitto or AWS IoT Core)
+            with the Android app as publisher and a time-series database
+            (InfluxDB, TimescaleDB) as subscriber. The data volume is manageable:
+            nine PIDs at the maximum 3 Hz rate produces approximately 27 float
+            values per second per vehicle, well within the free tier of most
+            cloud IoT platforms. Trip data could be visualized through a web
+            dashboard using a library such as Chart.js or Grafana.
+          </p>
+        </div>
+      </div>
+
+      <div class="fw-item" id="ai">
+        <div class="fw-num">3</div>
+        <div class="fw-content">
+          <div class="tag">AI · ON-DEVICE · ML</div>
+          <h4>AI-assisted DTC interpretation</h4>
+          <p>
+            The application's DTC screen currently maps five-character fault
+            codes to human-readable descriptions via a static lookup table. This
+            is correct but limited: a P0300 (Random/Multiple Cylinder Misfire)
+            has dozens of possible root causes depending on the accompanying
+            freeze-frame data. A small language model deployed on-device — using
+            Android's ML Kit or a quantized open model via TensorFlow Lite — could
+            contextualize the fault code against the freeze-frame sensor readings
+            and the vehicle's recent operating history, providing plain-language
+            guidance rather than a raw code definition. Critically, this can run
+            without internet connectivity — important in the real-world use case
+            of a driver stopped on the roadside.
+          </p>
+        </div>
+      </div>
+
+      <div class="fw-item" id="predictive">
+        <div class="fw-num">4</div>
+        <div class="fw-content">
+          <div class="tag">ML · MAINTENANCE</div>
+          <h4>Predictive maintenance</h4>
+          <p>
+            Longitudinal sensor data — coolant temperature curve on cold start,
+            oil temperature rise rate, O2 sensor response time, long-term fuel
+            trim drift — carries predictive signal for common failures before
+            they become DTCs. With trip history (extension 2 above), a gradient
+            boosting model trained on aggregated anonymized data from a fleet
+            could flag anomalies specific to a vehicle's age, mileage, and
+            driving pattern. The closest known public dataset for this purpose
+            is the CARLA simulator dataset and publicly available OBD-II traces
+            from academic repositories. The implementation challenge is the cold-
+            start problem: per-vehicle models need several weeks of baseline
+            data before predictions are reliable.
+          </p>
+        </div>
+      </div>
+
+      <div class="fw-item" id="fleet">
+        <div class="fw-num">5</div>
+        <div class="fw-content">
+          <div class="tag">FLEET · ENTERPRISE</div>
+          <h4>Multi-vehicle fleet management</h4>
+          <p>
+            The Bluetooth architecture binds the application to a single phone–
+            vehicle pair. For a small commercial fleet — taxis, delivery vehicles,
+            municipal vehicles in Uzbekistan — the system could be extended with a
+            cellular module (a SIM7600 or similar) replacing the HC-05, pushing
+            telemetry directly to a cloud backend without requiring a paired
+            phone. Combined with the cloud backend (extension 2) and DTC alerting,
+            this is a commercially viable fleet monitoring product. The ELM327
+            → STN1110 swap (extension 1) would be a prerequisite for the
+            higher poll rates needed for driver behavior monitoring (harsh
+            braking, rapid acceleration).
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <h2 id="conclusion">4.5 Conclusion</h2>
+
+    <p>
+      This thesis has demonstrated that the performance of a consumer-grade
+      ELM327-based OBD-II system is predominantly a software and configuration
+      problem, not a hardware one. The same inexpensive adapter — unchanged
+      electrically — delivers a 75% reduction in per-PID UART overhead and a 75%
+      reduction in NO DATA latency after four bytes in its EEPROM are correctly
+      configured. Combined with a nine-step AT initialization sequence that
+      eliminates protocol auto-detection overhead and enables adaptive timing, the
+      system achieves a practical RPM update rate of approximately 3 Hz on a real
+      vehicle — three times the rate achievable with factory defaults.
+    </p>
+    <p>
+      The Android application that consumes this data demonstrates that the
+      sequential constraint of the ELM327 need not impose a uniformly poor user
+      experience: a three-tier polling scheme that assigns update rates proportional
+      to the rate of change of each parameter, combined with an MVVM architecture
+      backed by Kotlin Coroutines and Jetpack Compose's reactive rendering,
+      produces a dashboard that feels genuinely real-time within the bounds of
+      what the hardware can deliver.
+    </p>
+    <p>
+      The ceiling of the optimized ELM327 system is real. The sequential request
+      model is a fundamental constraint, and the 38,400 bps UART ceiling is a
+      consequence of the hardware interface design. The STN1110 upgrade, documented
+      in §3.4 and §4.4.1, addresses both constraints without PCB redesign or
+      application code changes — it is the natural next step for any deployment
+      requiring higher update rates.
+    </p>
+
+    <div class="pull-quote">
+      The OBD-II port is a broadly available, largely unused engineering
+      resource. The tools to read it well already exist; what this thesis
+      provides is a clear account of how to configure and use them correctly.
+    </div>
+
+    <!-- ─── References ─────────────────────────────────── -->
+    <h2 id="references">4.6 References</h2>
+
+    <ul class="ref-list">
+      <li>
+        ELM Electronics. <em>ELM327 OBD to RS-232 Interpreter, Version 2.2.</em>
+        ELM Electronics, 2019. Available: https://www.elmelectronics.com/
+      </li>
+      <li>
+        International Organization for Standardization. <em>ISO 15765-4:2016 —
+        Road vehicles — Diagnostic communication over Controller Area Network
+        (DoCAN) — Part 4: Requirements for emissions-related systems.</em>
+        ISO, Geneva, 2016.
+      </li>
+      <li>
+        International Organization for Standardization. <em>ISO 11898-2:2016 —
+        Road vehicles — Controller area network (CAN) — Part 2: High-speed
+        medium access unit.</em> ISO, Geneva, 2016.
+      </li>
+      <li>
+        Society of Automotive Engineers. <em>SAE J1979:2014 — E/E Diagnostic Test
+        Modes.</em> SAE International, Warrendale, PA, 2014.
+      </li>
+      <li>
+        Society of Automotive Engineers. <em>SAE J1962:2012 — Diagnostic Connector
+        Equivalent to ISO/DIS 15031-3.</em> SAE International, Warrendale, PA, 2012.
+      </li>
+      <li>
+        Google LLC. <em>Guide to app architecture.</em> Android Developers
+        Documentation, 2024. Available: https://developer.android.com/topic/architecture
+      </li>
+      <li>
+        Kotlin Foundation. <em>Coroutines guide.</em> Kotlin Documentation, 2024.
+        Available: https://kotlinlang.org/docs/coroutines-guide.html
+      </li>
+      <li>
+        Google LLC. <em>Jetpack Compose.</em> Android Developers Documentation,
+        2024. Available: https://developer.android.com/jetpack/compose
+      </li>
+      <li>
+        Microchip Technology. <em>PIC18F2480/2580/4480/4580 Data Sheet.</em>
+        Microchip Technology Inc., Chandler, AZ, 2007.
+      </li>
+      <li>
+        Microchip Technology. <em>MCP2551 — High-Speed CAN Transceiver Data Sheet.</em>
+        Microchip Technology Inc., Chandler, AZ, 2010.
+      </li>
+      <li>
+        OBD Solutions. <em>STN1110 — OBD to UART Interpreter Datasheet v1.05.</em>
+        OBD Solutions, 2019. Available: https://www.obdsol.com/solutions/chips/stn1110/
+      </li>
+      <li>
+        Bluetooth SIG. <em>Bluetooth Core Specification v5.4.</em> Bluetooth SIG,
+        Kirkland, WA, 2023. Available: https://www.bluetooth.com/specifications/
+      </li>
+      <li>
+        International Organization for Standardization. <em>ISO 15765-2:2016 —
+        Road vehicles — Diagnostic communication over Controller Area Network
+        (DoCAN) — Part 2: Transport layer and network layer services.</em>
+        ISO, Geneva, 2016.
+      </li>
+      <li>
+        Massa, A., Baek, J., &amp; Kim, S. <em>OBD-II based real-time vehicle
+        monitoring system using Android.</em> International Journal of Automotive
+        Technology, 19(4), 717–725, 2018.
+      </li>
+      <li>
+        Enev, M., Takakuwa, A., Koscher, K., &amp; Kohno, T. <em>Automobile
+        driver fingerprinting.</em> Proceedings on Privacy Enhancing Technologies,
+        2016(1), 34–50, 2016.
+      </li>
+    </ul>
+
+    <nav class="chapter-nav">
+      <a href="chapter-3.html" class="prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">III · Implementation</span>
+      </a>
+      <a href="about.html" class="next">
+        <span class="nav-label">About &amp; Download →</span>
+        <span class="nav-title">Author &amp; Resources</span>
+      </a>
+    </nav>
+  </main>
+
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <h5>The Thesis</h5>
+      <p>A real-time Android vehicle monitoring application built on the ELM327
+      and ISO 15765-4 CAN over OBD-II.</p>
+    </div>
+    <div>
+      <h5>Sections</h5>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="thesis.html">Thesis</a></li>
+        <li><a href="hardware.html">Hardware</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+    </div>
+    <div>
+      <h5>Resources</h5>
+      <ul>
+        <li><a href="assets/MSc_Thesis.docx" download>Download (.docx)</a></li>
+        <li><a href="#references">References</a></li>
+        <li><a href="about.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 · MSc Thesis</span>
+    <span>Set in Cormorant Garamond &amp; Source Serif 4</span>
+  </div>
+</footer>
+
+<script src="js/script.js"></script>
+</body>
+</html>
