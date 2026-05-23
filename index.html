@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Real-Time Vehicle Monitoring via OBD-II & Android — MSc Thesis</title>
+<meta name="description" content="MSc thesis: a real-time Android vehicle monitoring system built on the ELM327, with optimized OBD-II communication over Bluetooth Classic." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header class="site-header">
+  <div class="nav-wrap">
+    <a href="index.html" class="brand"><span class="mark"></span>OBD&nbsp;<em>/ A Master's Thesis</em></a>
+    <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">Menu</button>
+    <ul class="nav-links">
+      <li><a href="index.html" class="active">Overview</a></li>
+      <li><a href="thesis.html">Thesis</a></li>
+      <li><a href="hardware.html">Hardware</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="about.html">About</a></li>
+    </ul>
+  </div>
+</header>
+
+<!-- ===== HERO ===== -->
+<section class="hero">
+  <div class="hero-grid">
+    <div class="hero-text reveal">
+      <div class="hero-eyebrow">A Master's Thesis · Software Engineering · 2025</div>
+      <h1 class="hero-title">
+        Bringing the&nbsp;car onto&nbsp;the&nbsp;phone <em>—</em> in&nbsp;real&nbsp;time.
+      </h1>
+      <p class="hero-subtitle">
+        An engineering study of vehicle diagnostic communication, the ELM327
+        microcontroller, and the Android software architecture that turns a $5
+        Bluetooth adapter into a live telemetry instrument.
+      </p>
+
+      <div class="hero-meta">
+        <div class="hero-meta-item">
+          <div class="label">Author</div>
+          <div class="value">M.Sc. Candidate</div>
+        </div>
+        <div class="hero-meta-item">
+          <div class="label">Discipline</div>
+          <div class="value">Software Engineering</div>
+        </div>
+        <div class="hero-meta-item">
+          <div class="label">Test Platform</div>
+          <div class="value">Chevrolet Nexia 3</div>
+        </div>
+        <div class="hero-meta-item">
+          <div class="label">Protocol</div>
+          <div class="value">ISO 15765-4 CAN</div>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <a href="thesis.html" class="btn btn-primary">Read the thesis <span class="btn-arrow">→</span></a>
+        <a href="about.html#download" class="btn btn-secondary">Download (.docx)</a>
+      </div>
+    </div>
+
+    <!-- Decorative gauge -->
+    <div class="hero-visual reveal" aria-hidden="true">
+      <svg class="hero-gauge" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="dial-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fdfbf6"/>
+            <stop offset="100%" stop-color="#efe8d6"/>
+          </linearGradient>
+          <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1f3055"/>
+            <stop offset="100%" stop-color="#0a1729"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Outer rim -->
+        <circle cx="200" cy="200" r="190" fill="url(#rim)"/>
+        <circle cx="200" cy="200" r="178" fill="url(#dial-bg)"/>
+        <circle cx="200" cy="200" r="178" fill="none" stroke="#d4cfc0" stroke-width="1"/>
+
+        <!-- Color zone arcs (green / amber / red) -->
+        <!-- arc from -120 to +120 degrees (240° span) -->
+        <g transform="translate(200 200)">
+          <!-- Green zone: -120 to -10 (about 46% of 6500) -->
+          <path d="M -127.5 -73.6 A 147 147 0 0 1 39.4 -141.6"
+                fill="none" stroke="#5a7a4a" stroke-width="14" stroke-linecap="butt" opacity="0.85"/>
+          <!-- Amber zone: -10 to 80 (3000 - 5500 RPM) -->
+          <path d="M 39.4 -141.6 A 147 147 0 0 1 145.3 22.5"
+                fill="none" stroke="#b8932a" stroke-width="14" stroke-linecap="butt" opacity="0.9"/>
+          <!-- Red zone: 80 to 120 -->
+          <path d="M 145.3 22.5 A 147 147 0 0 1 127.5 73.6"
+                fill="none" stroke="#8b2c2c" stroke-width="14" stroke-linecap="butt"/>
+        </g>
+
+        <!-- Tick marks -->
+        <g transform="translate(200 200)" stroke="#0a1729" stroke-width="1.5">
+          <!-- Major ticks every 30°, from -120 to +120 = 9 ticks -->
+          <line x1="0" y1="-168" x2="0" y2="-150" transform="rotate(-120)"/>
+          <line x1="0" y1="-168" x2="0" y2="-150" transform="rotate(-90)"/>
+          <line x1="0" y1="-168" x2="0" y2="-150" transform="rotate(-60)"/>
+          <line x1="0" y1="-168" x2="0" y2="-150" transform="rotate(-30)"/>
+          <line x1="0" y1="-168" x2="0" y2="-150" transform="rotate(0)"/>
+          <line x1="0" y1="-168" x2="0" y2="-150" transform="rotate(30)"/>
+          <line x1="0" y1="-168" x2="0" y2="-150" transform="rotate(60)"/>
+          <line x1="0" y1="-168" x2="0" y2="-150" transform="rotate(90)"/>
+          <line x1="0" y1="-168" x2="0" y2="-150" transform="rotate(120)"/>
+        </g>
+
+        <!-- Numbers -->
+        <g font-family="Cormorant Garamond, serif" font-size="18" font-weight="600" fill="#14213d" text-anchor="middle">
+          <text x="55" y="290">0</text>
+          <text x="50" y="200">1</text>
+          <text x="80" y="120">2</text>
+          <text x="155" y="68">3</text>
+          <text x="245" y="68">4</text>
+          <text x="320" y="120">5</text>
+          <text x="350" y="200">6</text>
+        </g>
+        <text x="200" y="295" font-family="Cormorant Garamond, serif" font-style="italic" font-size="14" fill="#5a5a5a" text-anchor="middle" letter-spacing="2">×1000 RPM</text>
+
+        <!-- Needle -->
+        <g transform="translate(200 200) rotate(-30)">
+          <polygon points="0,8 0,-145 -4,5" fill="#8b2c2c"/>
+          <circle cx="0" cy="0" r="12" fill="#0a1729"/>
+          <circle cx="0" cy="0" r="4" fill="#b8932a"/>
+        </g>
+
+        <!-- Center stamp -->
+        <text x="200" y="350" font-family="Cormorant Garamond, serif" font-style="italic" font-size="13" fill="#8a8378" text-anchor="middle" letter-spacing="3">— OBD-II · CAN 500 kbps —</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ABSTRACT / OVERVIEW ===== -->
+<section class="section section--tinted">
+  <div class="section-inner">
+    <div class="section-heading reveal">
+      <div class="section-eyebrow">Abstract</div>
+      <h2 class="section-title">A diagnostic port, a Bluetooth chip, and 100&nbsp;ms of patience.</h2>
+      <p class="section-lede">
+        Every vehicle sold since 1996 has a legally mandated digital window into its
+        own internals. This thesis is a careful look at what's on the other side of
+        that window — and what it takes to build a phone-based instrument that reads
+        through it well.
+      </p>
+    </div>
+
+    <div class="contrib-grid reveal">
+      <div class="contrib-card">
+        <div class="contrib-num">I — Theoretical synthesis</div>
+        <h3 class="contrib-title">From CAN bus to Compose UI</h3>
+        <p class="contrib-body">
+          A unified treatment of automotive electronic architecture, the OBD-II
+          standard, the ELM327 microcontroller, Bluetooth Classic SPP, and modern
+          Android MVVM — material that's usually scattered across half a dozen
+          disciplines.
+        </p>
+      </div>
+
+      <div class="contrib-card">
+        <div class="contrib-num">II — Hardware characterization</div>
+        <h3 class="contrib-title">The ELM327, measured.</h3>
+        <p class="contrib-body">
+          A systematic study of the Programmable Parameter table — the four
+          configuration bytes that decide how fast and how reliably the chip talks
+          to the car. Before/after measurements on a real vehicle.
+        </p>
+      </div>
+
+      <div class="contrib-card">
+        <div class="contrib-num">III — Android implementation</div>
+        <h3 class="contrib-title">A polling loop that respects physics.</h3>
+        <p class="contrib-body">
+          A production-quality Kotlin app: MVVM with Coroutines and Compose, a
+          tiered polling strategy that matches update rate to the rate of change
+          of each parameter, and a sealed-class error model that refuses to fail
+          silently.
+        </p>
+      </div>
+
+      <div class="contrib-card">
+        <div class="contrib-num">IV — Roadmap</div>
+        <h3 class="contrib-title">What's worth building next.</h3>
+        <p class="contrib-body">
+          A structured analysis of the system's limits — the STN1110 hardware
+          upgrade, cloud telemetry, AI-assisted DTC interpretation, predictive
+          maintenance — each with a concrete technical path.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== KEY NUMBERS ===== -->
+<section class="section">
+  <div class="section-heading reveal">
+    <div class="section-eyebrow">By the numbers</div>
+    <h2 class="section-title">What changed when the&nbsp;defaults were&nbsp;questioned.</h2>
+    <p class="section-lede">
+      The ELM327 ships configured to be compatible with every car. Configure it for
+      <em>your</em> car instead, and these are the gains.
+    </p>
+  </div>
+
+  <div class="stats-band reveal">
+    <div class="stat">
+      <div class="stat-value">−75%</div>
+      <div class="stat-label">UART overhead per PID</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value">−75%</div>
+      <div class="stat-label">NO DATA latency</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value">3 Hz</div>
+      <div class="stat-label">RPM update rate</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value">9</div>
+      <div class="stat-label">PIDs in active set</div>
+    </div>
+  </div>
+
+  <div class="deco-rule" aria-hidden="true">· · · ·</div>
+
+  <!-- Quick links to the rest of the site -->
+  <div class="contrib-grid reveal">
+    <a href="thesis.html" class="contrib-card" style="text-decoration:none;display:block;">
+      <div class="contrib-num">CHAPTERS 1 — 4</div>
+      <h3 class="contrib-title">Read the full thesis →</h3>
+      <p class="contrib-body">
+        Introduction, theoretical background, implementation, and conclusion —
+        with all tables, diagrams, and figures inline.
+      </p>
+    </a>
+    <a href="hardware.html" class="contrib-card" style="text-decoration:none;display:block;">
+      <div class="contrib-num">HARDWARE DEEP-DIVE</div>
+      <h3 class="contrib-title">PP optimization showcase →</h3>
+      <p class="contrib-body">
+        The four bytes in EEPROM that change everything. Before / after, with
+        the AT commands and what they cost when they're wrong.
+      </p>
+    </a>
+    <a href="dashboard.html" class="contrib-card" style="text-decoration:none;display:block;">
+      <div class="contrib-num">ANDROID DASHBOARD</div>
+      <h3 class="contrib-title">Live mockup →</h3>
+      <p class="contrib-body">
+        The Compose-based UI in action: a working SVG mockup of the analog gauge
+        and live parameter cards.
+      </p>
+    </a>
+    <a href="about.html" class="contrib-card" style="text-decoration:none;display:block;">
+      <div class="contrib-num">DOWNLOAD & CONTACT</div>
+      <h3 class="contrib-title">Get in touch →</h3>
+      <p class="contrib-body">
+        Grab the thesis document, see related work, or reach out about
+        collaboration on the future-work roadmap.
+      </p>
+    </a>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <h5>The Thesis</h5>
+      <p>A real-time Android vehicle monitoring application built on the ELM327
+      and ISO 15765-4 CAN over OBD-II. Submitted in partial fulfillment of the
+      Master of Science.</p>
+    </div>
+    <div>
+      <h5>Sections</h5>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="thesis.html">Thesis</a></li>
+        <li><a href="hardware.html">Hardware</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+    </div>
+    <div>
+      <h5>Resources</h5>
+      <ul>
+        <li><a href="assets/MSc_Thesis.docx" download>Download (.docx)</a></li>
+        <li><a href="thesis.html#references">References</a></li>
+        <li><a href="about.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 · MSc Thesis</span>
+    <span>Set in Cormorant Garamond &amp; Source Serif 4</span>
+  </div>
+</footer>
+
+<script src="js/script.js"></script>
+</body>
+</html>

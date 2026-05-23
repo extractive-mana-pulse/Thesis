@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Android Dashboard — Live Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+/* ── Dashboard Page Styles ─────────────────────────── */
+.dash-hero {
+  background: linear-gradient(160deg, #0a1729 0%, #14213d 50%, #1a2c47 100%);
+  color: var(--paper);
+  padding: clamp(3rem, 7vw, 5.5rem) var(--content-pad);
+  position: relative;
+  overflow: hidden;
+}
+.dash-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 80% 50%, rgba(184,147,42,0.06), transparent 60%);
+  pointer-events: none;
+}
+.dash-hero-inner {
+  max-width: var(--max-page);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 900px) { .dash-hero-inner { grid-template-columns: 1fr; } }
+.dash-hero .eyebrow {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--gold-soft);
+  letter-spacing: 0.1em;
+  margin-bottom: 0.8rem;
+  font-size: 1rem;
+}
+.dash-hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.6rem);
+  font-weight: 600;
+  color: var(--paper);
+  line-height: 1.05;
+  margin-bottom: 1rem;
+}
+.dash-hero h1 em { color: var(--gold-soft); font-style: italic; }
+.dash-hero p { color: rgba(245,241,232,0.75); line-height: 1.65; font-size: 1.05rem; }
+
+/* ── Phone frame ────────────────────────────────────── */
+.phone-outer {
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+}
+.phone-body {
+  background: #0d0d0d;
+  border-radius: 40px;
+  padding: 12px;
+  box-shadow:
+    0 0 0 1.5px #2a2a2a,
+    0 0 0 3px #111,
+    0 32px 64px rgba(0,0,0,0.6),
+    0 0 80px rgba(184,147,42,0.05);
+  position: relative;
+}
+.phone-notch {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90px;
+  height: 22px;
+  background: #0d0d0d;
+  border-radius: 0 0 14px 14px;
+  z-index: 4;
+}
+.phone-screen {
+  background: linear-gradient(170deg, #12203a 0%, #0a1623 100%);
+  border-radius: 32px;
+  overflow: hidden;
+  padding: 30px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 580px;
+}
+.s-statusbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: rgba(245,241,232,0.65);
+  padding: 0 4px;
+  margin-bottom: 2px;
+}
+.s-statusbar .s-conn {
+  font-size: 0.62rem;
+  color: #6ec06e;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.s-statusbar .s-conn::before {
+  content: "●";
+  font-size: 0.55rem;
+  animation: blink 2s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.s-title {
+  text-align: center;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1rem;
+  color: rgba(245,241,232,0.9);
+  letter-spacing: 0.08em;
+  margin-bottom: 2px;
+}
+.s-sub {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.22em;
+  color: rgba(245,241,232,0.4);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+/* Gauge */
+.s-gauge-wrap {
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+.gauge-svg { width: 260px; height: 168px; overflow: visible; }
+
+/* Parameter cards grid */
+.s-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  flex: 1;
+}
+.s-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 0.3s;
+}
+.s-card.hi { border-color: rgba(184,147,42,0.3); }
+.s-card.danger { border-color: rgba(204,80,70,0.4); }
+.s-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(245,241,232,0.5);
+}
+.s-val {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: rgba(245,241,232,0.95);
+  line-height: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+.s-val .s-unit {
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  font-weight: 400;
+  color: rgba(245,241,232,0.5);
+  letter-spacing: 0.1em;
+}
+.s-val.gold { color: #d4b85c; }
+.s-val.danger { color: #e07b6e; }
+
+/* Bottom nav bar */
+.s-navbar {
+  display: flex;
+  justify-content: space-around;
+  border-top: 1px solid rgba(255,255,255,0.07);
+  padding-top: 8px;
+  margin-top: 2px;
+}
+.s-navbtn {
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.1em;
+  color: rgba(245,241,232,0.45);
+  text-transform: uppercase;
+  text-align: center;
+  cursor: pointer;
+}
+.s-navbtn.active { color: var(--gold-soft); }
+.s-navbtn .s-navicon {
+  font-size: 0.9rem;
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* ── Features section ───────────────────────────── */
+.features-section {
+  max-width: var(--max-page);
+  margin: 0 auto;
+  padding: clamp(3rem, 7vw, 5rem) var(--content-pad);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(3rem, 6vw, 6rem);
+  align-items: start;
+}
+@media (max-width: 800px) { .features-section { grid-template-columns: 1fr; } }
+.features-text h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  color: var(--ink);
+  margin-bottom: 1rem;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.features-text p {
+  color: var(--text-muted);
+  line-height: 1.65;
+  margin-bottom: 1rem;
+  font-size: 1rem;
+}
+
+.feat-list { list-style: none; }
+.feat-item {
+  padding: 1.2rem 0;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 0.8rem;
+  align-items: start;
+}
+.feat-item:last-child { border-bottom: 1px solid var(--border); }
+.feat-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--gold-soft);
+  font-size: 0.9rem;
+}
+.feat-content strong {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  display: block;
+  color: var(--ink);
+  margin-bottom: 0.2rem;
+}
+.feat-content span {
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* ── Architecture description ────────────────── */
+.arch-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+  margin: 3rem 0;
+}
+@media (max-width: 750px) { .arch-cards { grid-template-columns: 1fr; } }
+.arch-card {
+  padding: 1.8rem;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+.arch-card .layer {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--oxblood);
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.5rem;
+}
+.arch-card h5 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--ink);
+  margin-bottom: 0.5rem;
+  line-height: 1.2;
+}
+.arch-card p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin: 0;
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="nav-wrap">
+    <a href="index.html" class="brand"><span class="mark"></span>OBD&nbsp;<em>/ A Master's Thesis</em></a>
+    <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">Menu</button>
+    <ul class="nav-links">
+      <li><a href="index.html">Overview</a></li>
+      <li><a href="thesis.html">Thesis</a></li>
+      <li><a href="hardware.html">Hardware</a></li>
+      <li><a href="dashboard.html" class="active">Dashboard</a></li>
+      <li><a href="about.html">About</a></li>
+    </ul>
+  </div>
+</header>
+
+<!-- ===== HERO WITH PHONE MOCKUP ===== -->
+<section class="dash-hero">
+  <div class="dash-hero-inner">
+    <div class="reveal">
+      <div class="eyebrow">— Android Dashboard Mockup</div>
+      <h1>The real-time telemetry UI, <em>running live.</em></h1>
+      <p>
+        A working animation of the Jetpack Compose dashboard described in §3.3.
+        The RPM needle is driven by a simulated wave; the parameter cards reflect
+        the three-tier polling scheme — High, Medium, Low update rates.
+      </p>
+      <div style="margin-top:1.8rem;display:flex;gap:1rem;flex-wrap:wrap;">
+        <a href="chapter-3.html#android-impl" class="btn btn-secondary"
+           style="background:transparent;color:var(--paper);border-color:rgba(245,241,232,0.4);">
+          Read implementation →
+        </a>
+        <a href="hardware.html" class="btn btn-secondary"
+           style="background:transparent;color:var(--paper);border-color:rgba(245,241,232,0.4);">
+          See PP optimization →
+        </a>
+      </div>
+    </div>
+
+    <!-- ── LIVE PHONE MOCKUP ── -->
+    <div class="phone-outer reveal">
+      <div class="phone-body">
+        <div class="phone-notch" aria-hidden="true"></div>
+        <div class="phone-screen" role="img" aria-label="Android OBD-II dashboard mockup showing animated RPM gauge and parameter cards">
+
+          <!-- Status bar -->
+          <div class="s-statusbar">
+            <span>9:41</span>
+            <span class="s-conn">OBD Connected · Nexia 3</span>
+            <span>12.4V</span>
+          </div>
+
+          <div class="s-title">Vehicle Monitor</div>
+          <div class="s-sub">ISO 15765-4 · CAN 500 kbps</div>
+
+          <!-- Animated RPM gauge -->
+          <div class="s-gauge-wrap">
+            <svg class="gauge-svg" viewBox="0 0 260 170" xmlns="http://www.w3.org/2000/svg">
+              <!-- Track -->
+              <path d="M 28 138 A 104 104 0 0 1 232 138" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="14"/>
+              <!-- Green zone -->
+              <path d="M 28 138 A 104 104 0 0 1 115 39" fill="none" stroke="#3d6b3d" stroke-width="14" stroke-linecap="butt"/>
+              <!-- Amber zone -->
+              <path d="M 115 39 A 104 104 0 0 1 206 60" fill="none" stroke="#7a6020" stroke-width="14" stroke-linecap="butt"/>
+              <!-- Red zone -->
+              <path d="M 206 60 A 104 104 0 0 1 232 138" fill="none" stroke="#7a3030" stroke-width="14" stroke-linecap="butt"/>
+
+              <!-- Tick marks -->
+              <g stroke="rgba(245,241,232,0.35)" stroke-width="1.2">
+                <line x1="130" y1="35" x2="130" y2="48" transform="rotate(-120 130 138)"/>
+                <line x1="130" y1="35" x2="130" y2="48" transform="rotate(-90 130 138)"/>
+                <line x1="130" y1="35" x2="130" y2="48" transform="rotate(-60 130 138)"/>
+                <line x1="130" y1="35" x2="130" y2="48" transform="rotate(-30 130 138)"/>
+                <line x1="130" y1="35" x2="130" y2="48" transform="rotate(0 130 138)"/>
+                <line x1="130" y1="35" x2="130" y2="48" transform="rotate(30 130 138)"/>
+                <line x1="130" y1="35" x2="130" y2="48" transform="rotate(60 130 138)"/>
+              </g>
+
+              <!-- Labels -->
+              <g font-family="JetBrains Mono, monospace" font-size="9" fill="rgba(245,241,232,0.6)" text-anchor="middle">
+                <text x="30" y="148">0</text>
+                <text x="38" y="98">1</text>
+                <text x="68" y="54">2</text>
+                <text x="115" y="34">3</text>
+                <text x="162" y="41">4</text>
+                <text x="200" y="65">5</text>
+                <text x="224" y="108">6</text>
+              </g>
+              <text x="130" y="158" font-family="JetBrains Mono,monospace" font-size="7.5" fill="rgba(245,241,232,0.4)" text-anchor="middle" letter-spacing="1.5">×1000 RPM</text>
+
+              <!-- Animated needle -->
+              <g id="needle-group" transform="translate(130 138) rotate(-30)">
+                <line x1="0" y1="4" x2="0" y2="-94" stroke="#d4b85c" stroke-width="1.8" stroke-linecap="round"/>
+                <circle cx="0" cy="0" r="7" fill="#0a1623"/>
+                <circle cx="0" cy="0" r="2.5" fill="#d4b85c"/>
+              </g>
+
+              <!-- Center RPM readout -->
+              <text id="rpm-val" x="130" y="128" font-family="Cormorant Garamond, serif" font-size="20" font-weight="600" fill="rgba(245,241,232,0.92)" text-anchor="middle">1800</text>
+              <text x="130" y="140" font-family="JetBrains Mono,monospace" font-size="7" fill="rgba(245,241,232,0.4)" text-anchor="middle" letter-spacing="1.5">RPM</text>
+            </svg>
+          </div>
+
+          <!-- Parameter cards 2×4 -->
+          <div class="s-grid">
+            <div class="s-card">
+              <div class="s-lbl">Speed</div>
+              <div class="s-val" id="speed-val">62<span class="s-unit">km/h</span></div>
+            </div>
+            <div class="s-card">
+              <div class="s-lbl">Throttle</div>
+              <div class="s-val" id="throttle-val">28<span class="s-unit">%</span></div>
+            </div>
+            <div class="s-card">
+              <div class="s-lbl">Coolant</div>
+              <div class="s-val" id="cool-val">87<span class="s-unit">°C</span></div>
+            </div>
+            <div class="s-card">
+              <div class="s-lbl">Engine Load</div>
+              <div class="s-val" id="load-val">34<span class="s-unit">%</span></div>
+            </div>
+            <div class="s-card">
+              <div class="s-lbl">Intake MAP</div>
+              <div class="s-val" id="map-val">98<span class="s-unit">kPa</span></div>
+            </div>
+            <div class="s-card">
+              <div class="s-lbl">Fuel Level</div>
+              <div class="s-val" id="fuel-val">71<span class="s-unit">%</span></div>
+            </div>
+            <div class="s-card">
+              <div class="s-lbl">Air Temp</div>
+              <div class="s-val" id="iat-val">22<span class="s-unit">°C</span></div>
+            </div>
+            <div class="s-card">
+              <div class="s-lbl">Oil Temp</div>
+              <div class="s-val" id="oil-val">91<span class="s-unit">°C</span></div>
+            </div>
+          </div>
+
+          <!-- Bottom nav -->
+          <div class="s-navbar">
+            <div class="s-navbtn active"><span class="s-navicon">⊙</span>Live</div>
+            <div class="s-navbtn"><span class="s-navicon">⚡</span>Faults</div>
+            <div class="s-navbtn"><span class="s-navicon">⩗</span>History</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FEATURE LIST ===== -->
+<div class="features-section">
+  <div class="features-text reveal">
+    <div style="font-family:var(--font-display);font-style:italic;color:var(--oxblood);letter-spacing:0.1em;margin-bottom:0.8rem;font-size:1rem;">§ Android Application</div>
+    <h2>Built to handle the sequentiality of the ELM327</h2>
+    <p>
+      The application's architecture is shaped around one hard constraint:
+      the ELM327 processes requests one at a time, sequentially, with each
+      round trip taking 80–200 ms. Every design choice — the tiered polling
+      scheme, the sealed-class error model, the MVI-inspired state management
+      — exists to extract the best possible user experience from that physical
+      reality.
+    </p>
+    <p>
+      The dashboard is a single Jetpack Compose screen. Compose's reactive
+      model means only the composable functions that actually read a changed
+      value are re-rendered — the RPM needle updates without the full screen
+      recomposing.
+    </p>
+  </div>
+
+  <ul class="feat-list reveal">
+    <li class="feat-item">
+      <div class="feat-icon">I</div>
+      <div class="feat-content">
+        <strong>Three-tier polling</strong>
+        <span>RPM, Speed, Throttle at ~3 Hz. Coolant, Engine Load, MAP at ~1 Hz. Fuel Level, IAT, Oil Temp at ~0.3 Hz. Update rates match the rate of change of each parameter.</span>
+      </div>
+    </li>
+    <li class="feat-item">
+      <div class="feat-icon">II</div>
+      <div class="feat-content">
+        <strong>Sealed-class error model</strong>
+        <span>The OBD2Parser returns a Kotlin sealed class — every call site is forced to handle NO DATA, ERROR, UNABLE TO CONNECT, and timeout explicitly at compile time. No silent failures.</span>
+      </div>
+    </li>
+    <li class="feat-item">
+      <div class="feat-icon">III</div>
+      <div class="feat-content">
+        <strong>MVI-inspired state management</strong>
+        <span>The vehicle telemetry dashboard maintains a single immutable VehicleData state object. This eliminates state race conditions where two background threads might update the UI simultaneously.</span>
+      </div>
+    </li>
+    <li class="feat-item">
+      <div class="feat-icon">IV</div>
+      <div class="feat-content">
+        <strong>Threshold-based color cues</strong>
+        <span>The Coolant Temperature card turns amber at 100 °C and red at 110 °C. The RPM gauge arc is split: green 0–3,000, amber 3,000–5,500, red 5,500–6,500 RPM.</span>
+      </div>
+    </li>
+    <li class="feat-item">
+      <div class="feat-icon">V</div>
+      <div class="feat-content">
+        <strong>DTC read &amp; clear</strong>
+        <span>A second screen (reached from the bottom nav) handles Mode 03 DTC reading and Mode 04 clearing, with raw five-character codes mapped to human-readable descriptions through an embedded lookup table.</span>
+      </div>
+    </li>
+  </ul>
+</div>
+
+<!-- ===== ARCHITECTURE LAYERS ===== -->
+<section class="section section--tinted">
+  <div class="section-inner">
+    <div class="section-heading reveal">
+      <div class="section-eyebrow">Android Architecture</div>
+      <h2 class="section-title">Three layers, clearly separated</h2>
+    </div>
+    <div class="arch-cards reveal">
+      <div class="arch-card">
+        <div class="layer">Data Layer</div>
+        <h5>BluetoothConnectionManager · ElmInitialiser · OBD2Parser</h5>
+        <p>Manages the RFCOMM socket lifecycle, executes the AT command initialization sequence, and transforms raw hex strings from the ELM327 into typed Kotlin data objects. The business logic — nothing about Android lifecycle or UI here.</p>
+      </div>
+      <div class="arch-card">
+        <div class="layer">Domain Layer</div>
+        <h5>Use Cases · Data Models · Error Types</h5>
+        <p>Defines the VehicleData data class, the sealed ParseResult type, and the interface contracts the UI depends on. Isolates the presentation layer from changes in OBD protocol or hardware — a new ELM adapter variant requires no UI rewrite.</p>
+      </div>
+      <div class="arch-card">
+        <div class="layer">Presentation Layer</div>
+        <h5>ViewModel · StateFlow · Jetpack Compose</h5>
+        <p>The ViewModel maintains a StateFlow&lt;VehicleData&gt; that survives screen rotation. Jetpack Compose's declarative model re-renders only the composable scopes that read a changed value — smooth 60 fps at high data update rates.</p>
+      </div>
+    </div>
+
+    <div class="reveal">
+      <table class="data-table" style="max-width:900px;margin:2rem auto;">
+        <thead>
+          <tr>
+            <th>Architecture</th><th>Coupling</th><th>State Management</th><th>Testability</th><th>Best For</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>MVC</td><td>High</td><td>Fragmented</td><td>Hard</td><td>Small prototypes</td></tr>
+          <tr><td>MVP</td><td>Medium</td><td>Managed by Presenter</td><td>Good</td><td>Traditional apps</td></tr>
+          <tr><td><strong>MVVM ✓</strong></td><td><strong>Low</strong></td><td><strong>Observable streams</strong></td><td><strong>Excellent</strong></td><td><strong>Modern Android apps</strong></td></tr>
+          <tr><td>MVI</td><td>Very low</td><td>Single source of truth</td><td>Superior</td><td>Real-time telemetry</td></tr>
+        </tbody>
+      </table>
+      <div class="table-caption">Architecture comparison. This project uses MVVM as the primary pattern with MVI-inspired state management for the telemetry dashboard.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FURTHER READING ===== -->
+<section class="section">
+  <div class="contrib-grid reveal">
+    <a href="chapter-3.html#android-impl" class="contrib-card" style="text-decoration:none;display:block;">
+      <div class="contrib-num">CHAPTER THREE — §3.3</div>
+      <h3 class="contrib-title">Full Android architecture →</h3>
+      <p class="contrib-body">Kotlin language selection, technology comparisons, polling strategy, parser design, and the dashboard layout in full detail.</p>
+    </a>
+    <a href="hardware.html" class="contrib-card" style="text-decoration:none;display:block;">
+      <div class="contrib-num">HARDWARE SHOWCASE</div>
+      <h3 class="contrib-title">PP optimization → </h3>
+      <p class="contrib-body">The four EEPROM bytes that determine how quickly this dashboard updates. Before / after, with exact AT command sequences.</p>
+    </a>
+    <a href="chapter-4.html#ai" class="contrib-card" style="text-decoration:none;display:block;">
+      <div class="contrib-num">FUTURE WORK — §4.6.3</div>
+      <h3 class="contrib-title">AI diagnostic assistant →</h3>
+      <p class="contrib-body">Adding an on-device LLM to provide plain-language fault explanations from DTC codes and freeze-frame data — no cloud required.</p>
+    </a>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <h5>The Thesis</h5>
+      <p>A real-time Android vehicle monitoring application built on the ELM327
+      and ISO 15765-4 CAN over OBD-II.</p>
+    </div>
+    <div>
+      <h5>Sections</h5>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="thesis.html">Thesis</a></li>
+        <li><a href="hardware.html">Hardware</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+    </div>
+    <div>
+      <h5>Resources</h5>
+      <ul>
+        <li><a href="assets/MSc_Thesis.docx" download>Download (.docx)</a></li>
+        <li><a href="chapter-4.html#references">References</a></li>
+        <li><a href="about.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 · MSc Thesis</span>
+    <span>Set in Cormorant Garamond &amp; Source Serif 4</span>
+  </div>
+</footer>
+
+<script src="js/script.js"></script>
+<script>
+// ── Animate the phone dashboard ────────────────────────
+const needle = document.getElementById('needle-group');
+const rpmText = document.getElementById('rpm-val');
+const speedEl = document.getElementById('speed-val');
+const throttleEl = document.getElementById('throttle-val');
+const coolEl = document.getElementById('cool-val');
+const loadEl = document.getElementById('load-val');
+const mapEl = document.getElementById('map-val');
+
+if (needle && rpmText) {
+  let t = 0;
+  // Slow medium-tick updates for slower params
+  let slowTick = 0;
+
+  setInterval(() => {
+    t += 0.03;
+    slowTick++;
+
+    // RPM oscillates between ~1000 and ~4200
+    const rpm = Math.round(2300 + Math.sin(t) * 1100 + Math.sin(t * 2.7) * 350 + Math.random() * 40);
+    // map 0..6500 RPM → -120deg .. +120deg
+    const angle = -120 + (Math.min(rpm, 6500) / 6500) * 240;
+    needle.setAttribute('transform', `translate(130 138) rotate(${angle})`);
+    rpmText.textContent = rpm.toLocaleString();
+
+    // Speed correlates with RPM
+    const speed = Math.round(rpm * 0.028 + Math.random() * 3);
+    const throttle = Math.round((rpm - 800) / 55 + Math.random() * 4);
+
+    // High-tier: update every frame
+    if (speedEl) {
+      speedEl.innerHTML = `${Math.max(0, speed)}<span class="s-unit">km/h</span>`;
+    }
+    if (throttleEl) {
+      throttleEl.innerHTML = `${Math.max(5, Math.min(100, throttle))}<span class="s-unit">%</span>`;
+    }
+
+    // Medium-tier: update every ~3 frames
+    if (slowTick % 3 === 0) {
+      const load = Math.round(35 + Math.sin(t * 0.4) * 12 + Math.random() * 5);
+      const map = Math.round(97 + Math.sin(t * 0.6) * 8 + Math.random() * 3);
+      if (loadEl) loadEl.innerHTML = `${load}<span class="s-unit">%</span>`;
+      if (mapEl) mapEl.innerHTML = `${map}<span class="s-unit">kPa</span>`;
+    }
+
+    // Low-tier: update every ~10 frames
+    if (slowTick % 10 === 0) {
+      const cool = Math.round(87 + Math.sin(t * 0.1) * 3);
+      if (coolEl) {
+        const coolClass = cool >= 110 ? 'danger' : cool >= 100 ? 'gold' : '';
+        coolEl.className = `s-val ${coolClass}`;
+        coolEl.innerHTML = `${cool}<span class="s-unit">°C</span>`;
+        // Update card border
+        coolEl.closest('.s-card').className = `s-card ${cool >= 100 ? 'hi' : ''}`;
+      }
+    }
+  }, 80); // ~12.5 fps for animation, data updates at subdivisions
+}
+</script>
+</body>
+</html>

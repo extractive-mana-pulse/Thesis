@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chapter III — Implementation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="nav-wrap">
+    <a href="index.html" class="brand"><span class="mark"></span>OBD&nbsp;<em>/ A Master's Thesis</em></a>
+    <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">Menu</button>
+    <ul class="nav-links">
+      <li><a href="index.html">Overview</a></li>
+      <li><a href="thesis.html" class="active">Thesis</a></li>
+      <li><a href="hardware.html">Hardware</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="about.html">About</a></li>
+    </ul>
+  </div>
+</header>
+
+<div class="reading-shell">
+
+  <aside class="toc-sidebar">
+    <div class="toc-label">On this page</div>
+    <ul class="toc-list">
+      <li><a href="#hw-connect">3.1 Connecting ELM327 to vehicle</a></li>
+      <li class="sub"><a href="#port">3.1.1 OBD-II port &amp; adapter</a></li>
+      <li class="sub"><a href="#level-shift">3.1.2 5 V / 3.3 V interface</a></li>
+      <li><a href="#comm">3.2 ECU communication</a></li>
+      <li class="sub"><a href="#powerup">3.2.1 Power-up</a></li>
+      <li class="sub"><a href="#init">3.2.2 AT init sequence</a></li>
+      <li class="sub"><a href="#request">3.2.3 OBD-II request flow</a></li>
+      <li class="sub"><a href="#defaults">3.2.4 Factory defaults cost</a></li>
+      <li class="sub"><a href="#pp-config">3.2.5 PP reconfiguration</a></li>
+      <li class="sub"><a href="#sequential">3.2.6 Sequential model</a></li>
+      <li><a href="#android-impl">3.3 Android application</a></li>
+      <li class="sub"><a href="#kotlin">3.3.1 Why Kotlin</a></li>
+      <li class="sub"><a href="#alternatives">3.3.2 Comparison</a></li>
+      <li class="sub"><a href="#layers">3.3.3 Architectural layers</a></li>
+      <li class="sub"><a href="#polling">3.3.4 Polling strategy</a></li>
+      <li class="sub"><a href="#parser">3.3.5 Parser &amp; PIDs</a></li>
+      <li><a href="#stn1110">3.4 STN1110 upgrade</a></li>
+    </ul>
+
+    <div style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--border);">
+      <div class="toc-label">All chapters</div>
+      <ul class="toc-list">
+        <li><a href="chapter-1.html">I · Introduction</a></li>
+        <li><a href="chapter-2.html">II · Theoretical Background</a></li>
+        <li><a href="chapter-3.html" class="active">III · Implementation</a></li>
+        <li><a href="chapter-4.html">IV · Conclusion</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="reading-main">
+    <div class="chapter-marker">CHAPTER THREE</div>
+    <h1>Implementation</h1>
+
+    <p class="lead" style="font-size:1.2rem;font-style:italic;color:var(--text-muted);border-left:3px solid var(--gold);padding-left:1.2rem;margin-bottom:2.5rem;">
+      Chapter 2 covered the theoretical side. This chapter is the practical
+      counterpart — what was actually built and configured, from the moment the
+      adapter is plugged in to the first live sensor reading on the phone.
+    </p>
+
+    <p>
+      The vehicle used throughout is a <strong>Chevrolet Nexia 3</strong> (Uz
+      Auto Motors, Asaka plant), fitted with a Delphi MT80 ECM running ISO
+      15765-4 CAN OBD-II at 500 kbps. It is the car the author had regular
+      access to, and one of the most common passenger vehicles in Uzbekistan.
+      The configuration documented here works on any vehicle using the same
+      protocol — the Nexia 3 is the specific instance on which everything was
+      measured and verified.
+    </p>
+
+    <h2 id="hw-connect">3.1 Connecting the ELM327 to the Vehicle</h2>
+
+    <h3 id="port">3.1.1 The OBD-II port and the adapter plug</h3>
+    <p>
+      Every OBD-II-compliant car exposes a standardized 16-pin connector
+      defined by SAE J1962. On the Nexia 3 it is located under the instrument
+      panel on the driver's side. The connector carries CAN lines on Pins 6
+      (CAN_H) and 14 (CAN_L), chassis ground on Pin 4, signal ground on Pin 5,
+      and unswitched battery power on Pin 16.
+    </p>
+    <p>
+      The custom adapter plugs directly into this port. Pin 16 feeds the onboard
+      L7805CV linear regulator, which drops 12 V to 5 V for the ELM327 IC and
+      the MCP2551 CAN transceiver. The HC-05 Bluetooth module, which runs at
+      3.3 V, is supplied from a second small regulator on the same board. From
+      the moment the adapter is inserted, the board is live — no ignition key
+      is needed to power it up.
+    </p>
+    <p>
+      The MCP2551 transceiver is the bridge between the vehicle's differential
+      CAN bus and the ELM327's logic-level CAN pins. It is rated to ±8 V of
+      common-mode voltage and meets ISO 11898-2 bus levels, so it handles the
+      full range of voltage swings on a busy 500 kbps powertrain bus without
+      any additional filtering.
+    </p>
+
+    <h3 id="level-shift">3.1.2 The 5 V / 3.3 V interface between ELM327 and HC-05</h3>
+    <p>
+      One interface issue dominates the hardware design and has a direct
+      consequence for the baud rate chosen in §3.2. The ELM327 outputs 5 V
+      logic on its RS-232 Tx pin. The HC-05 module expects 3.3 V on its RxD
+      input — applying 5 V to it permanently damages the module.
+    </p>
+    <p>
+      A resistive voltage divider — a 1 kΩ series resistor and a 2 kΩ resistor
+      to ground — drops the ELM327's 5 V high to approximately 3.33 V at the
+      HC-05 RxD pin, which is within tolerance. In the other direction, the
+      HC-05's 3.3 V Tx output feeds directly into the ELM327's RS-232 Rx pin,
+      because the ELM327 datasheet specifies that any input above 2.9 V
+      registers as a valid logic high.
+    </p>
+    <p>
+      The consequence for baud rate: resistive dividers have an RC time
+      constant that depends on the divider impedance and the load capacitance
+      at the HC-05 RxD pin. At low baud rates this is irrelevant, but as the
+      rate rises, the RC low-pass behavior rounds the transitions on each bit.
+      At 115,200 bps the bit period shrinks to about 8.7 µs — short enough that
+      even a few hundred picofarads of stray capacitance can degrade the eye
+      diagram. <strong>At 38,400 bps the bit period is 26 µs, which leaves
+      comfortable margin.</strong> This is the reason the UART speed is set to
+      38,400 bps in §3.2 rather than higher values the ELM327 could in
+      principle achieve.
+    </p>
+
+    <h2 id="comm">3.2 How the ELM327 Communicates with the Vehicle ECU</h2>
+    <p>
+      Plugging the adapter in is the easy part. What happens in software — from
+      the moment the Android phone opens a Bluetooth SPP socket to the moment
+      the first engine RPM value appears on screen — is the more interesting
+      story, and it is where the main engineering contribution of this thesis
+      lives.
+    </p>
+
+    <h3 id="powerup">3.2.1 Power-up and firmware initialization</h3>
+    <p>
+      When the adapter is inserted, power appears on Pin 16 and the ELM327
+      boots. The first thing the firmware does is read the <strong>Programmable
+      Parameter (PP) table</strong> from its on-chip EEPROM. This table — a
+      block of one-byte configuration values — tells the chip about its default
+      UART speed, response timeout, CAN filtering settings, and several other
+      parameters before it has received a single command from the host. The
+      factory defaults are chosen by ELM Electronics to make the chip work with
+      the widest possible range of vehicles and hosts, not to be fast.
+    </p>
+    <p>
+      After reading the PP table, the firmware initializes the UART at whatever
+      baud rate PP 0C specifies (9,600 bps out of the box), sets up the CAN
+      controller with the filtering defined by PP 22 and PP 23 (none, by
+      default), and waits. It does not attempt to talk to the vehicle ECU at
+      this point. The prompt character <code>&gt;</code> is sent, indicating
+      readiness.
+    </p>
+
+    <h3 id="init">3.2.2 Run-time initialization: the AT command sequence</h3>
+    <p>
+      The first thing the Android app sends after the socket is open is a
+      structured sequence of AT commands. This is not optional housekeeping —
+      it determines the behavior of every subsequent communication.
+    </p>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Step</th><th>Command</th><th>Purpose</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td><code>ATZ</code></td><td>Full reset. Clears any leftover state and returns the firmware version.</td></tr>
+        <tr><td>2</td><td><code>ATE0</code></td><td>Disables command echo. Without this the chip repeats every command back, doubling bytes.</td></tr>
+        <tr><td>3</td><td><code>ATL0</code></td><td>Disables line feeds. Responses end in CR only.</td></tr>
+        <tr><td>4</td><td><code>ATH0</code></td><td>Suppresses CAN header bytes from responses.</td></tr>
+        <tr><td>5</td><td><code>ATS0</code></td><td>Removes spaces from hex output. Compact format.</td></tr>
+        <tr><td>6</td><td><code>ATSP6</code></td><td>Forces ISO 15765-4 CAN at 500 kbps, skipping 2–4s auto-detect.</td></tr>
+        <tr><td>7</td><td><code>ATAT2</code></td><td>Adaptive timing mode 2 — dynamically shrinks timeout as it learns the ECU pattern.</td></tr>
+        <tr><td>8</td><td><code>ATST00</code></td><td>Sets initial response timeout to minimum, lets ATAT2 adjust from there.</td></tr>
+        <tr><td>9</td><td><code>0100</code></td><td>First actual OBD-II request; confirms ECU is answering.</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 3.1 · AT command initialization sequence issued after every Bluetooth connection.</div>
+
+    <p>
+      The <code>ATSP6</code> command at step 6 deserves a sentence of
+      explanation. When the protocol is left on auto-detect (<code>ATSP0</code>),
+      the ELM327 works through its protocol list on every new connection,
+      trying ISO 9141, KWP2000, and several CAN variants in turn before it
+      settles. On the Nexia 3 this consistently took between 2 and 4 seconds.
+      <code>ATSP6</code> tells the chip to go straight to ISO 15765-4 CAN
+      500 kbps without trying anything else, cutting connection time to under
+      a second.
+    </p>
+
+    <h3 id="request">3.2.3 What happens when an OBD-II request is sent</h3>
+    <p>
+      After the initialization sequence, the app sends OBD-II PID requests as
+      plain hex strings — for example <code>010C\r</code> to read engine RPM.
+      From the moment that string arrives until the response leaves the UART,
+      several things happen inside the chip that matter a great deal for the
+      achievable polling rate.
+    </p>
+    <p>
+      The Command Interpreter parses the text. It recognizes <code>01</code> as
+      Mode 01 and <code>0C</code> as PID 0x0C. It formats an ISO-TP CAN request
+      frame, which goes to the Protocol Engine, which hands it to the MCP2551
+      transceiver, which puts it on the CAN bus with arbitration ID
+      <code>0x7DF</code> (the OBD-II functional broadcast address). The ECU
+      receives it, processes it, and returns a response on CAN ID
+      <code>0x7E8</code>.
+    </p>
+    <p>
+      Now the PP 22 / PP 23 hardware filter comes into play. Without any filter,
+      the Protocol Engine evaluates every CAN frame that arrives — and a busy
+      powertrain bus generates several hundred frames per second from modules
+      other than the ECM. With the mask set to <code>0x7F8</code> and the filter
+      to <code>0x7E8</code>, the hardware discards everything except the ECM's
+      OBD-II response frames before the Protocol Engine ever sees them.
+    </p>
+
+    <h3 id="defaults">3.2.4 The factory defaults and where they cost time</h3>
+    <p>
+      The sequence above is how the system works after optimization. The
+      factory configuration produces the same sequence but with three
+      significant inefficiencies baked in.
+    </p>
+
+    <p>
+      <strong>UART speed.</strong> PP 0C defaults to <code>0x00</code>, which
+      corresponds to 9,600 bps. At that rate a single UART byte costs about
+      1.04 ms. A typical OBD-II response under ATS0 + ATH0 — <code>410C1AF8&gt;</code>
+      — is nine ASCII characters: 9.4 ms to transmit. The matching outbound
+      request is five characters: 5.2 ms. <strong>Together, 14.6 ms of pure
+      serial overhead</strong> on top of whatever the ECU itself takes to
+      answer. Across a polling loop that queries nine PIDs, this adds up to
+      over 130 ms per cycle — comparable in size to the ECU latency itself.
+    </p>
+
+    <p>
+      <strong>Response timeout.</strong> At factory value <code>0xC8</code>, the
+      chip waits up to 800 ms before returning NO DATA. That ceiling was chosen
+      to cover slow legacy K-Line ECMs. The Delphi MT80 answers in 80–120 ms.
+      When a NO DATA does occur — an unsupported PID, a brief bus contention
+      during a gear change — the chip sits silent for 800 ms before the app
+      learns about it. On a live dashboard that feels frozen.
+    </p>
+
+    <p>
+      <strong>Software-only CAN filtering.</strong> Without PP 22 / PP 23 set,
+      the Protocol Engine inspects every frame on the 500 kbps powertrain bus.
+      At idle, the Nexia 3 bus carries 300–400 frames per second from the ECM,
+      ABS module, instrument cluster, and BCM combined. The ELM327 has to run
+      a software comparison on each one.
+    </p>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>PP</th><th>Parameter</th><th>Factory Default</th><th>Cost of the default</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>PP 0C</td><td>UART baud rate divisor</td><td>0x00 → 9,600 bps</td><td>~14.6 ms UART overhead per PID; ~130 ms per 9-PID cycle</td></tr>
+        <tr><td>PP 0E</td><td>Response timeout (×4 ms)</td><td>0xC8 → 800 ms</td><td>800 ms freeze on every NO DATA</td></tr>
+        <tr><td>PP 22</td><td>CAN receive mask</td><td>0xFF (no filter)</td><td>All CAN frames evaluated in software</td></tr>
+        <tr><td>PP 23</td><td>CAN receive filter</td><td>0x00 (no filter)</td><td>No pre-filtering; ECM responses not distinguished</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 3.2 · ELM327 factory PP defaults and the concrete cost of each. Source: ELM327 v2.2 datasheet §8.</div>
+
+    <h3 id="pp-config">3.2.5 Programmable Parameter reconfiguration</h3>
+    <p>
+      The four PP changes below were applied to the ELM327 v2.2 used in this
+      project. They are written to EEPROM and survive power cycles — the
+      Android app does not have to reapply them on every connection.
+    </p>
+
+    <p>
+      <strong>UART baud rate — PP 0C set to 0x23 (38,400 bps).</strong> The
+      value <code>0x23</code> was chosen rather than <code>0x08</code> (115,200
+      bps) because the 1 kΩ / 2 kΩ resistive divider limits clean operation to
+      38,400 bps. Even so, 38,400 reduces UART overhead from ~14.6 ms to
+      ~3.7 ms per exchange — <strong>a 75% reduction</strong>.
+    </p>
+
+    <pre>AT PP 0C SV 23     // Store divisor for 38,400 bps
+AT PP 0C ON        // Enable the custom PP override
+ATZ                // Restart adapter, apply new speed</pre>
+
+    <p>
+      <strong>Response timeout — PP 0E set to 0x32 (200 ms).</strong> Value
+      <code>0x32</code> corresponds to 50 × 4 ms = 200 ms. That is 60–70% above
+      the MT80's worst-case response time, leaving comfortable margin, while
+      cutting the NO DATA ceiling from 800 ms to 200 ms.
+    </p>
+
+    <pre>AT PP 0E SV 32     // Timeout = 200 ms
+AT PP 0E ON
+ATZ</pre>
+
+    <p>
+      <strong>CAN hardware receive filters — PP 22 and PP 23.</strong> PP 22 is
+      the mask; PP 23 is the filter. A frame is admitted only when (incoming ID
+      AND mask) equals the filter. Any OBD-II ECM responds on arbitration ID
+      <code>0x7E8</code>. Using mask <code>0x7F8</code> and filter
+      <code>0x7E8</code>, the hardware passes only frames in the 0x7E0–0x7EF
+      group — everything else is discarded before the Protocol Engine wakes up.
+    </p>
+
+    <pre>AT PP 22 SV 7F     // High-byte CAN mask
+AT PP 22 ON
+AT PP 23 SV E8     // Filter for 0x7E0–0x7EF group
+AT PP 23 ON
+ATZ</pre>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>PP</th><th>Parameter</th><th>Factory</th><th>Applied</th><th>Practical Effect</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>PP 0C</td><td>UART baud rate</td><td>0x00 (9,600 bps)</td><td>0x23 (38,400 bps)</td><td>Overhead per exchange: 14.6 → 3.7 ms (−75%)</td></tr>
+        <tr><td>PP 0E</td><td>Response timeout</td><td>0xC8 (800 ms)</td><td>0x32 (200 ms)</td><td>NO DATA latency: 800 → 200 ms (−75%)</td></tr>
+        <tr><td>PP 22</td><td>CAN receive mask</td><td>0xFF (accept all)</td><td>0x7F (mask 0x7F8)</td><td>Only 0x7E0–0x7EF group admitted</td></tr>
+        <tr><td>PP 23</td><td>CAN receive filter</td><td>0x00 (no filter)</td><td>0xE8 (filter 0x7E8)</td><td>Only OBD-II ECM response passes to firmware</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 3.3 · ELM327 v2.2 Programmable Parameter configuration applied in this project.</div>
+
+    <h3 id="sequential">3.2.6 The sequential request model and its implications</h3>
+    <p>
+      One thing the PP configuration cannot change: <strong>the ELM327 is
+      strictly sequential</strong>. It will not accept a new OBD-II request
+      until the current one is complete. There is no internal queue, no
+      subscription mechanism. This is the hard ceiling on polling rate.
+    </p>
+    <p>
+      With the optimized configuration, each complete round trip takes
+      approximately 84–124 ms, dominated by the ECU latency. Across nine PIDs,
+      the minimum polling cycle is roughly 750 ms to a little over a second.
+      The polling tier strategy in §3.3 works within this constraint by
+      assigning update rates that reflect how fast each parameter changes in
+      real driving.
+    </p>
+
+    <h2 id="android-impl">3.3 Android Application Architecture</h2>
+    <p>
+      The architecture was designed with an emphasis on scalability,
+      maintainability, and stability during continuous telemetry processing.
+      Since the system communicates with an external OBD-II adapter through
+      Bluetooth and handles real-time diagnostic data streams, the application
+      must remain responsive even under unstable communication conditions. For
+      this reason, the project follows the principles of <strong>Clean
+      Architecture</strong>, where business logic is isolated from the Android
+      framework and presentation layer.
+    </p>
+
+    <h3 id="kotlin">3.3.1 Selection of Kotlin as the Primary Development Language</h3>
+    <p>
+      The primary reason for selecting Kotlin was its strong integration with
+      the Android ecosystem. Google officially announced Kotlin as a preferred
+      language for Android development and later adopted a "Kotlin-first"
+      approach for modern Android APIs and Jetpack libraries.
+    </p>
+    <p>
+      Compared to Java, Kotlin provides a more concise and expressive syntax.
+      Its built-in <strong>null safety</strong> mechanism is particularly
+      beneficial in the context of Bluetooth and OBD-II communication, where
+      numerous operations can return null or fail silently. Kotlin's distinction
+      between nullable types (T?) and non-nullable types (T) forces explicit
+      handling at compile time.
+    </p>
+    <p>
+      Kotlin introduces <strong>coroutines</strong> for asynchronous programming.
+      In this project, asynchronous operations are essential because the
+      application continuously exchanges commands and responses with the ELM327
+      while simultaneously updating the user interface. Within the implemented
+      system, coroutines are used for Bluetooth socket communication, continuous
+      PID polling, OBD-II response parsing, database operations, and reactive
+      dashboard updates.
+    </p>
+
+    <h3 id="alternatives">3.3.2 Comparison with Alternative Technologies</h3>
+    <p>
+      Several alternatives were evaluated before finalizing the development
+      stack. Java remains stable and mature but Kotlin improves developer
+      productivity and runtime safety while remaining fully interoperable.
+      <strong>React Native</strong> introduces additional abstraction layers
+      between JavaScript and native Android APIs — for intensive Bluetooth
+      communication this increases latency. <strong>Flutter</strong> provides
+      strong UI capabilities but Kotlin offers tighter integration with Android
+      lifecycle-aware components.
+    </p>
+
+    <h3 id="layers">3.3.3 Architectural Layers</h3>
+    <p>The system is organized into three distinct layers:</p>
+    <ul>
+      <li><strong>Data Layer</strong> — <code>BluetoothConnectionManager</code> manages the RFCOMM socket lifecycle; <code>ElmInitialiser</code> executes the AT command sequence; <code>OBD2Parser</code> transforms raw hex responses into typed data objects.</li>
+      <li><strong>Domain Layer</strong> — defines the Use Cases and data models the UI consumes, isolating changes to the OBD protocol from the user interface.</li>
+      <li><strong>Presentation Layer</strong> — follows the MVVM pattern. The <code>ViewModel</code> maintains a <code>StateFlow&lt;VehicleData&gt;</code> that survives configuration changes. <strong>Jetpack Compose</strong> observes the StateFlow and re-renders only specific components when underlying data changes.</li>
+    </ul>
+
+    <div class="pull-quote">
+      Reliability is a cornerstone of this thesis. Traditional try-catch blocks
+      often lead to silent failures or unstable UI states. The application
+      implements a functional error-handling strategy with a sealed
+      <code>Result</code> class, forcing the developer to handle all possible
+      failure states at the UI level.
+    </div>
+
+    <p>
+      Comparing common Android architectures: <strong>MVC</strong> suffers from
+      "massive view controller" coupling. <strong>MVP</strong> improves
+      testability via a Presenter middleman but leads to bloated interfaces.
+      <strong>MVVM</strong> replaces the Presenter with an observable ViewModel
+      and is the current industry standard. <strong>MVI</strong> goes further —
+      unidirectional data flow with immutable state — and is particularly
+      powerful for real-time telemetry. This project uses MVVM as its primary
+      pattern with MVI-inspired state management for the dashboard, ensuring a
+      single source of truth at every millisecond.
+    </p>
+
+    <h3 id="polling">3.3.4 Polling Strategy</h3>
+    <p>
+      Because the ELM327 is sequential, the nine PIDs in the active set share a
+      single time budget. The three-tier scheme below assigns update rates to
+      match how quickly each parameter changes in normal driving, rather than
+      querying everything at the same rate.
+    </p>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Tier</th><th>PIDs</th><th>Parameter</th><th>Update Rate</th><th>Rationale</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>High</strong></td><td>0C, 0D, 11</td><td>RPM, Speed, Throttle</td><td>~3 Hz</td><td>Change fast; driver expects real-time tracking</td></tr>
+        <tr><td><strong>Medium</strong></td><td>05, 04, 0B</td><td>Coolant, Engine Load, MAP</td><td>~1 Hz</td><td>Useful context but change over seconds</td></tr>
+        <tr><td><strong>Low</strong></td><td>2F, 0F, 5C</td><td>Fuel Level, IAT, Oil Temp</td><td>~0.3 Hz</td><td>Change over minutes; fast polling wastes budget</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 3.4 · Three-tier polling scheme. All nine PIDs share the ELM327 sequential time budget.</div>
+
+    <h3 id="parser">3.3.5 Parser and PID Decoding</h3>
+    <p>
+      Each response from the ELM327 arrives as a compact hex string — for
+      example <code>410C1AF8</code> for an RPM reading. The parser first checks
+      for error tokens: NO DATA, ERROR, the lone <code>?</code> (unrecognized
+      command), UNABLE TO CONNECT. These are returned as error variants in a
+      Kotlin sealed class, which forces every call site to handle them
+      explicitly at compile time. For a valid response, the parser validates
+      that the first byte is <code>0x41</code> (positive Mode 01 reply),
+      extracts the payload bytes, and applies the PID-specific formula.
+    </p>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>PID</th><th>Parameter</th><th>Example</th><th>Formula</th><th>Tier</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>0C</td><td>Engine RPM</td><td><code>410C0C20</code></td><td>(256A + B) / 4 RPM</td><td>High</td></tr>
+        <tr><td>0D</td><td>Vehicle Speed</td><td><code>410D3C</code></td><td>A km/h</td><td>High</td></tr>
+        <tr><td>11</td><td>Throttle</td><td><code>41111A</code></td><td>A × 100 / 255 %</td><td>High</td></tr>
+        <tr><td>05</td><td>Coolant Temp</td><td><code>41056B</code></td><td>A − 40 °C</td><td>Medium</td></tr>
+        <tr><td>04</td><td>Engine Load</td><td><code>41041A</code></td><td>A × 100 / 255 %</td><td>Medium</td></tr>
+        <tr><td>0B</td><td>Intake MAP</td><td><code>410B64</code></td><td>A kPa</td><td>Medium</td></tr>
+        <tr><td>2F</td><td>Fuel Level</td><td><code>412FCC</code></td><td>A × 100 / 255 %</td><td>Low</td></tr>
+        <tr><td>0F</td><td>Intake Air Temp</td><td><code>410F43</code></td><td>A − 40 °C</td><td>Low</td></tr>
+        <tr><td>5C</td><td>Oil Temp</td><td><code>415C61</code></td><td>A − 40 °C</td><td>Low</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 3.5 · OBD-II Mode 01 PIDs in the active polling set.</div>
+
+    <p>
+      The dashboard is a single Compose screen. A circular arc gauge occupies
+      the upper half, showing engine RPM on a 0–6,500 RPM scale split into
+      three color zones: green (0–3,000), amber (3,000–5,500), red
+      (5,500–6,500). Below it, a 2×4 grid of parameter cards shows the
+      remaining eight values, each with threshold-based color cues — the
+      Coolant Temperature card turns amber at 100 °C and red at 110 °C.
+    </p>
+
+    <h2 id="stn1110">3.4 Proposed Hardware Upgrade: STN1110</h2>
+    <p>
+      The PP configuration in §3.2.5 is the maximum that can be done within the
+      ELM327 v2.2's own constraints. The ELM327 is sequential, its UART is
+      limited to 38,400 bps here by the voltage-divider interface, and its CAN
+      receive buffer is roughly 64 bytes — small enough that BUFFER FULL errors
+      can appear under aggressive polling.
+    </p>
+    <p>
+      The <strong>OBD Solutions STN1110</strong> is a direct drop-in replacement
+      in the same 28-pin DIP package, fully compatible with the ELM327 AT
+      command set. Its 16-bit core handles CAN frame processing faster, its
+      receive buffer is 4 KB (eliminating BUFFER FULL in practice), its UART
+      supports up to 10 Mbps, and its firmware is field-updatable through a
+      secure bootloader.
+    </p>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Capability</th><th>ELM327 v2.2 (this project)</th><th>STN1110 (proposed)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>UART speed (effective)</td><td>38,400 bps (divider limit)</td><td>Up to 10 Mbps</td></tr>
+        <tr><td>CAN receive buffer</td><td>~64 bytes</td><td>4 KB</td></tr>
+        <tr><td>BUFFER FULL risk</td><td>Possible at high polling rates</td><td>Effectively eliminated</td></tr>
+        <tr><td>Processor</td><td>8-bit PIC18F2480</td><td>16-bit core</td></tr>
+        <tr><td>Firmware updates</td><td>Not possible (mask-programmed)</td><td>Field-updatable</td></tr>
+        <tr><td>AT command compatibility</td><td>Full ELM327 v2.2</td><td>Full v2.2 + ST extensions</td></tr>
+        <tr><td>PCB changes required</td><td>— baseline —</td><td>None (same DIP-28 footprint)</td></tr>
+        <tr><td>Android client changes</td><td>— baseline —</td><td>None</td></tr>
+      </tbody>
+    </table>
+    <div class="table-caption">Table 3.6 · ELM327 v2.2 vs. STN1110 capability comparison.</div>
+
+    <p>
+      Swapping the chip requires no change to the PCB, no change to the Android
+      client, and no change to the AT initialization sequence — the STN1110
+      speaks the same commands. It is a straightforward upgrade path if the
+      application is developed further and higher polling rates become a
+      requirement.
+    </p>
+
+    <h2 id="chapter3-summary">Chapter Summary</h2>
+    <p>
+      This chapter has traced the full practical path from hardware connection
+      to live data on screen. §3.1 covered what happens physically. §3.2 traced
+      what the ELM327 firmware does from power-up through the AT initialization
+      sequence to the first completed PID exchange, showed where the factory PP
+      defaults cost the system real time, and documented the four PP changes
+      that cut UART overhead and NO DATA latency by about 75% each. §3.3
+      described the Android side. §3.4 noted the STN1110 as a straightforward
+      hardware upgrade.
+    </p>
+    <p>
+      Everything measured in this chapter was observed on the Chevrolet Nexia 3.
+      The PP configuration and the AT initialization sequence, however, follow
+      from the ISO 15765-4 standard and the ELM327 datasheet rather than from
+      that specific car. They work the same way on any OBD-II CAN passenger
+      vehicle.
+    </p>
+
+    <nav class="chapter-nav">
+      <a href="chapter-2.html" class="prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">II · Theoretical Background</span>
+      </a>
+      <a href="chapter-4.html" class="next">
+        <span class="nav-label">Next chapter →</span>
+        <span class="nav-title">IV · Conclusion &amp; Future Work</span>
+      </a>
+    </nav>
+  </main>
+
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <h5>The Thesis</h5>
+      <p>A real-time Android vehicle monitoring application built on the ELM327
+      and ISO 15765-4 CAN over OBD-II.</p>
+    </div>
+    <div>
+      <h5>Sections</h5>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="thesis.html">Thesis</a></li>
+        <li><a href="hardware.html">Hardware</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+    </div>
+    <div>
+      <h5>Resources</h5>
+      <ul>
+        <li><a href="assets/MSc_Thesis.docx" download>Download (.docx)</a></li>
+        <li><a href="chapter-4.html#references">References</a></li>
+        <li><a href="about.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 · MSc Thesis</span>
+    <span>Set in Cormorant Garamond &amp; Source Serif 4</span>
+  </div>
+</footer>
+
+<script src="js/script.js"></script>
+</body>
+</html>
