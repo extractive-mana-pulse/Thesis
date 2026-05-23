@@ -39,7 +39,19 @@ Standard elements inside `.reading-main`:
 
 ## Content and thesis facts
 
-Test vehicle: Chevrolet Nexia 3, Delphi MT80 ECM, ISO 15765-4 CAN 500 kbps. Key measured results: −75% UART overhead (PP 0C: 9,600 → 38,400 bps), −75% NO DATA latency (PP 0E: 800 → 200 ms), ~3 Hz RPM polling rate. These numbers are used across multiple pages — keep them consistent.
+**Real thesis title:** "Development of a Mobile Application for Monitoring and Control of Vehicle Systems". Use this title in `<title>` tags, headings, and meta descriptions — not the informal subtitle "Real-Time Vehicle Monitoring via OBD-II & Android".
+
+**Author:** Mukhammadamin S. **Faculty:** Information and Communication Engineering.
+
+Test vehicle label is "Car" (not "Test Platform"). Test vehicle: Chevrolet Nexia 3, Delphi MT80 ECM, ISO 15765-4 CAN 500 kbps. Key measured results: −75% UART overhead (PP 0C: 9,600 → 38,400 bps), −75% NO DATA latency (PP 0E: 800 → 200 ms), ~3 Hz RPM polling rate. These numbers are used across multiple pages — keep them consistent.
+
+## Dashboard phone mockup
+
+The phone frame in `dashboard.html` is styled as a **Google Pixel 10**: squared corners (border-radius 22px body / 14px screen), pill punch-hole camera (`.phone-pill`, 64×14px centered at top), power button (`::before` right side), volume rocker (`::after` left side), charcoal body (`#1c1c1f`). Do not revert to the notch/teardrop style or the high corner-radius (40px) that was used previously.
+
+## About page social icons
+
+The contact icons in `about.html` use inline SVG with BEM modifier classes: `.contact-icon--email` (red tint), `.contact-icon--github` (light gray, GitHub mark SVG), `.contact-icon--linkedin` (blue tint, LinkedIn mark SVG). Do not replace with text characters or icon font classes.
 
 ## Assets
 

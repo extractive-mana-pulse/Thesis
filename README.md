@@ -1,6 +1,8 @@
-# Real-Time Vehicle Monitoring via OBD-II & Android
+# Development of a Mobile Application for Monitoring and Control of Vehicle Systems
 
-**A Master of Science Thesis in Software Engineering · 2025**
+**A Master of Science Thesis · Faculty of Information and Communication Engineering · 2025**
+
+**Live site: [extractive-mana-pulse.github.io/Thesis](https://extractive-mana-pulse.github.io/Thesis/)**
 
 ---
 

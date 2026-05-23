@@ -54,39 +54,63 @@
 .dash-hero h1 em { color: var(--gold-soft); font-style: italic; }
 .dash-hero p { color: rgba(245,241,232,0.75); line-height: 1.65; font-size: 1.05rem; }
 
-/* ── Phone frame ────────────────────────────────────── */
+/* ── Phone frame — Google Pixel 10 ──────────────────── */
 .phone-outer {
   width: 100%;
   max-width: 320px;
   margin: 0 auto;
 }
 .phone-body {
-  background: #0d0d0d;
-  border-radius: 40px;
-  padding: 12px;
+  background: #1c1c1f;
+  border-radius: 22px;
+  padding: 10px;
   box-shadow:
-    0 0 0 1.5px #2a2a2a,
-    0 0 0 3px #111,
-    0 32px 64px rgba(0,0,0,0.6),
-    0 0 80px rgba(184,147,42,0.05);
+    0 0 0 1px #2e2e34,
+    0 0 0 2px #111116,
+    0 36px 72px rgba(0,0,0,0.65),
+    0 0 60px rgba(184,147,42,0.04);
   position: relative;
 }
-.phone-notch {
+/* Power button — right side */
+.phone-body::before {
+  content: '';
   position: absolute;
-  top: 9px;
+  right: -3px;
+  top: 32%;
+  width: 3px;
+  height: 44px;
+  background: #2c2c32;
+  border-radius: 0 3px 3px 0;
+}
+/* Volume rocker — left side */
+.phone-body::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: 20%;
+  width: 3px;
+  height: 72px;
+  background: #2c2c32;
+  border-radius: 3px 0 0 3px;
+}
+/* Pill punch-hole camera */
+.phone-pill {
+  position: absolute;
+  top: 11px;
   left: 50%;
   transform: translateX(-50%);
-  width: 90px;
-  height: 22px;
-  background: #0d0d0d;
-  border-radius: 0 0 14px 14px;
+  width: 64px;
+  height: 14px;
+  background: #0a0a0c;
+  border-radius: 100px;
   z-index: 4;
+  box-shadow: 0 0 0 1px #111116;
 }
 .phone-screen {
   background: linear-gradient(170deg, #12203a 0%, #0a1623 100%);
-  border-radius: 32px;
+  border-radius: 14px;
   overflow: hidden;
-  padding: 30px 14px 16px;
+  padding: 32px 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -354,7 +378,7 @@
     <!-- ── LIVE PHONE MOCKUP ── -->
     <div class="phone-outer reveal">
       <div class="phone-body">
-        <div class="phone-notch" aria-hidden="true"></div>
+        <div class="phone-pill" aria-hidden="true"></div>
         <div class="phone-screen" role="img" aria-label="Android OBD-II dashboard mockup showing animated RPM gauge and parameter cards">
 
           <!-- Status bar -->
