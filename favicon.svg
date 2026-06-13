@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="OBD telemetry gauge">
+  <rect width="32" height="32" rx="6" fill="#0a1729"/>
+  <path d="M6.5 22.5 A 10.5 10.5 0 0 1 25.5 22.5" fill="none" stroke="#b8932a" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="16" y1="22" x2="22.5" y2="11.5" stroke="#8b2c2c" stroke-width="2.3" stroke-linecap="round"/>
+  <circle cx="16" cy="22" r="2.5" fill="#d4b85c"/>
+</svg>
